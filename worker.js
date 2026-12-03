@@ -224,7 +224,8 @@ const PROTECTED_TRAINEE_FIELDS = ["name", "firstName", "lastName", "batch", "ful
 
 function canRead(tok, key) {
   if (tok.role === "a") return true;
-  return OWN(tok.id).includes(key) || key.startsWith(`actup:${tok.id}:`) || PUBLIC_READ.some((re) => re.test(key));
+  // (scfb:<id>: a trainer's 💬 feedback on each graded piece of their Scorecard, js/lsh-scorecard.js: theirs to read, a trainer's to write)
+  return OWN(tok.id).includes(key) || key === `scfb:${tok.id}` || key.startsWith(`actup:${tok.id}:`) || PUBLIC_READ.some((re) => re.test(key));
 }
 async function traineeWrite(env, tok, key, value) {
   const kv = kvOf(env);
