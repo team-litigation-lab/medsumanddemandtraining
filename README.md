@@ -242,6 +242,10 @@ The document-heavy folders (`slides/`, `documents/`, `workspace/files/`) are kep
 - **Requests:** these files now go through the Worker, so each one a browser loads or re-checks counts toward the account's 10 million Worker requests a month (and is one R2 read; 10 million a month are free). A class of 30 opening a few hundred slide images a day is roughly 100–200 thousand a month.
 - **Checks:** `.github/scripts/r2-docs.mjs` (in *Checks*) serves a document from an in-memory R2: from R2 when it's there, byte ranges, 304s, HEAD, the static assets when it's missing or R2 fails, nothing else read from R2, and the `run_worker_first` list matching the folders.
 
+## 🏅 Scorecards
+
+Every approved trainee is on **Admin → 🏅 Scorecards** (also **🏅 Scorecards** on an admin's top bar) by themselves, with their scores: a new trainee, a new batch and a new score show with nothing done by hand (the page reads every `trainee:<id>` again once a minute while it's open; ↻ Refresh reads at once). A trainee sees their own on **🏅 My Scorecard** in the top bar (`#/scorecard`). It's the standard LSH Scorecard, `js/lsh-scorecard.js`, the same file in every linear LSH course: never edit it here, change it in all of them. What this course grades is `js/md-scorecard-setup.js`: each day's graded pieces are the rows of Day-by-Day Feedback's *Their work this day* (`dayEvidence`), from the trainee's record and `progress:<id>`. A day's score is the average of the pieces that count (the Knowledge Check, each Skill Builder, other AI-graded work, the random task); the Quick Checks, Live Roleplays and each AI-reviewed answer are shown under the day but not averaged, as the day's table says; a day is Passed at 70% (the Knowledge Check's pass mark) once every piece is scored, Needs work below it, In progress while one is still to do. The Overall is the average of the days with a score. Test: `.github/scripts/scorecard.cjs`.
+
 ## Checks
 
 `.github/workflows/checks.yml` runs on every pull request and every push to `main`:
@@ -251,6 +255,7 @@ The document-heavy folders (`slides/`, `documents/`, `workspace/files/`) are kep
 - `wrangler deploy --dry-run`
 - a browser smoke test that signs in and renders every slide (and its Presenter view script), Knowledge Check, page and Skill Builder part at desktop and phone width, and checks that the top bar fits on one row from 1181px to 2560px wide (`smoke.cjs`)
 - a browser test of the 🧾 score table in View Detail → Day-by-Day Feedback: its six column headings and each row's score, reasons and grader's notes from seeded work (`score-table.cjs`)
+- 🏅 Scorecards (`scorecard.cjs`): trainees registered in an existing batch and in a new one typed oddly (`b 11-28-26`, day-first `B281126`) are each listed once under B112826, and the picker lists it once; unapproved, rejected and archived trainees aren't; a trainee who registers while the page is open is taken in on the next read, with the score they then earn; a key the store lists with no record behind it doesn't stop the others; a trainee sees their own on 🏅 My Scorecard.
 - a browser test of how often the page asks the server (`requests.cjs`): `get-many` gives a trainee only their own and public records and an Admin every one, reads this course's `md:` keys and refuses more than 100 keys. With the checks sped up, a trainee's page reads their record and today's task about once per check, checks for a new version rarely, and asks nothing while the tab is in the background (catching up when it's back) or on a quick switch to another tab and back. A server that doesn't answer doesn't sign the trainee out; a revoke does. The Trainee Audit reads every trainee in two requests.
 
 To run them locally:
@@ -264,6 +269,7 @@ node .github/scripts/blueprint.cjs http://localhost:8787/
 node .github/scripts/requests.cjs http://localhost:8787/
 node .github/scripts/compliance-monitor.cjs http://localhost:8787/
 node .github/scripts/score-table.cjs http://localhost:8787/
+node .github/scripts/scorecard.cjs http://localhost:8787/
 ```
 
 The smoke and requests tests need Playwright.
