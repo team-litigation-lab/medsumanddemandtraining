@@ -17,6 +17,9 @@ const {E} = K;
 /* ---------------- styles ---------------- */
 const st = document.createElement("style"); st.id = "md-practice-css"; st.textContent = `
 .px-cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.px-lab{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 16px;padding:16px 20px;border-radius:14px;background:radial-gradient(420px 200px at 104% 50%,rgba(232,184,75,.26),transparent 65%),#1A2238;color:#fff;text-decoration:none}
+.px-lab .ic{font-size:28px}.px-lab .tx{flex:1 1 280px}.px-lab b{display:block;font-size:17px}.px-lab .tx span{display:block;font-size:13px;color:#CBD5E1}
+.px-lab .go{padding:9px 18px;border-radius:9999px;background:linear-gradient(135deg,#E8B84B 0%,#D49A2A 100%);color:#1A2238;font-weight:800;font-size:13px;white-space:nowrap}
 .px-cat{border-radius:14px;padding:14px 16px;border:1.5px solid var(--line);background:#fff}
 .px-cat b{display:block;font-size:15px;color:var(--navy)}.px-cat p{margin:4px 0 0;font-size:12.6px;color:var(--ink-soft)}
 .px-cat .ic{font-size:22px}
@@ -155,6 +158,7 @@ window.renderPracticeHub = function(){
   return `<p class="eyebrow">Practice</p>
     <h1 style="color:var(--navy);font-size:26px;margin:6px 0 8px">🧪 Practice</h1>
     <p style="color:var(--ink-soft);font-size:14px;max-width:84ch;margin:0 0 14px">Every practice tool in one place, organized the same way for every day. Each day has all three kinds of practice: <b>think</b> it through on the case documents, <b>say</b> it on a call, and <b>do</b> it in LSH CaseWorks. Each day's tools open when you reach that day${state.isAdmin ? " (as an admin you can open all of them)" : ""}.</p>
+    <a class="px-lab" href="/practice-lab/#practice"><span class="ic">🧪</span><span class="tx"><b>Med Sum &amp; Demand Practice Lab</b><span>25 Skill Activities on the Whitfield file: brief and exhibits, graded tasks, live calls and the AI Grader.</span></span><span class="go">Open the Practice Lab →</span></a>
     <div class="px-cats">${["think","talk","do"].map(c=>`<div class="px-cat ${c}"><span class="ic">${CATS[c].icon}</span><b>${CATS[c].label}</b><p>${CATS[c].blurb}</p></div>`).join("")}</div>
     <div class="px-bar">${chip("day","all","All days")}${[1,2,3,4,5].map(n=>chip("day",n,"Day "+n)).join("")}<span class="sep"></span>${chip("cat","all","All")}${["think","talk","do"].map(c=>chip("cat",c,CATS[c].icon+" "+CATS[c].label)).join("")}</div>
     ${blocks}
