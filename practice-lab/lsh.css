@@ -678,3 +678,42 @@ textarea,input[type=text],input[inputmode],select{border-radius:8px;border-color
 .dz-files{font-family:var(--serif);font-weight:700;font-size:20px;color:#1A2238;margin:8px 0 0}
 @media(max-width:1100px){.dz-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.dz-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.dz-hero{grid-template-columns:auto minmax(0,1fr)}.dz-hero .kp{grid-column:1/-1;text-align:left;grid-template-columns:repeat(3,minmax(0,1fr))}.dz-badge{width:64px;height:64px}.dz-card{padding:20px 18px}.dz-card .dd{grid-template-columns:minmax(0,1fr)}}
+
+/* ONE SCREEN for long pages too (laptops and up): the window never scrolls. Headers stay put and each long page
+   splits into panels that scroll inside themselves: an activity's brief and its tasks, the Case Profile and the folders,
+   the scorecard detail, the admin sheets. Phones and small windows keep the ordinary page scroll. */
+@media(min-width:1001px) and (min-height:480px){
+  main.fit .wrap.stack{flex:1;display:flex;flex-direction:column;min-height:0}
+  main.fit .wrap.stack>*{flex:none}
+  main.fit .wrap.stack>.daygrid,main.fit .wrap.stack>.fit-scroll,main.fit .wrap.stack>.adm{flex:1 1 auto;min-height:0}
+  main.fit .fit-scroll,main.fit .wrap.stack>.adm{overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+  main.fit .stack.fit-scroll{display:grid;align-content:start}
+  main.fit .dcard{overflow:hidden}
+  main.fit .dcard .kcl{flex:1 1 auto;min-height:0;overflow:hidden;font-size:clamp(12.5px,1.75vh,15px);line-height:1.3;padding-block:6px}
+  main.fit .dcard .theme{line-height:1.2}
+  main.fit .daygrid{grid-auto-rows:minmax(0,1fr)}
+  /* day shell: header and band stay, the two columns fill the rest and scroll on their own */
+  main.fit .lc{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+  main.fit .lc>*{flex:none}
+  main.fit .lc>.lc-body{flex:1 1 auto;min-height:0;align-items:stretch}
+  main.fit .lc-body>*{min-height:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+  main.fit .lc-b{padding:10px 20px}
+  main.fit .lc-b .x span{display:none}
+  main.fit .backp{margin:0;padding-block:5px}
+  /* Case Profile: compact banner and tabs; dossier left, folders right */
+  main.fit .dz-hero{padding:10px 20px;gap:16px}
+  main.fit .dz-badge{width:60px;height:60px}
+  main.fit .dz-badge svg{width:40px;height:40px}
+  main.fit .dz-hero h1{font-size:clamp(20px,3vh,26px)}
+  main.fit .dz-hero .rl{margin-top:2px;font-size:13.5px}
+  main.fit .dz-hero .kp{grid-auto-flow:column;gap:22px}
+  main.fit .dz-hero .kp b{font-size:19px}
+  main.fit .dz-tabs{gap:6px}
+  main.fit .dz-tabs button{min-height:34px;padding:4px 8px;font-size:12px}
+  main.fit .dz-split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;overflow:hidden}
+  main.fit .dz-split>div{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+  main.fit .dz-card{padding:20px 24px}
+  main.fit .dz-r{display:flex;flex-direction:column;gap:10px}
+  main.fit .dz-r .ftree{grid-template-columns:minmax(0,1fr)}
+  main.fit .dz-files{margin:0}
+}

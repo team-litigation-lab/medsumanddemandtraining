@@ -641,7 +641,7 @@ function dossierHTML() {
   return `<div class="dz-hero"><div class="dz-badge">${DZ_BADGE}</div><div><span class="track">Case Profile</span><h1>Whitfield v. Mercer</h1><span class="rl">Personal Injury · Motor Vehicle Collision · Keystone claim ${esc(C.claim)}</span><span class="ep">"Liability Accepted · Prior Injury and Gap to Explain · ${esc(C.demand)} Demand"</span></div>
     <div class="kp"><div><b>${esc(C.doi)}</b><small>Date of loss</small></div><div><b>${usd(30452.40)}</b><small>Economic damages</small></div><div><b>${esc(C.demand)}</b><small>Demand</small></div></div></div>
     <div class="dz-tabs" role="tablist" aria-label="Case Profile sections">${DZ.map(([t], i) => `<button type="button" role="tab" id="dz-${i}" aria-selected="${i === dzTab}" data-dz="${i}">${i === dzTab ? '📌 ' : ''}${esc(t)}</button>`).join('')}</div>
-    <div class="dz-card" role="tabpanel" id="dzp" aria-labelledby="dz-${dzTab}">${dzBody()}</div>`;
+`;
 }
 function dzBody() { const [, k, h, f] = DZ[dzTab]; return `<div class="kk">📌 ${esc(k)}</div><h2>${esc(h)}</h2>${f()}`; }
 function wireDossier() {
@@ -657,13 +657,14 @@ function casePage() {
   const filed = docs.filter(d => where(d)).length;
   app.innerHTML = `<section class="band"><div class="wrap stack">
     ${backPill()}${dossierHTML()}
+    <div class="dz-split fit-scroll"><div class="dz-l">${'<div class="dz-card" role="tabpanel" id="dzp" aria-labelledby="dz-' + dzTab + '">' + dzBody() + '</div>'}</div><div class="dz-r">
     <h2 class="dz-files">Case folders</h2>
     <div class="lc-b"><div class="x"><b>${filed} of ${docs.length} documents filed</b><span>Your folders, as you've organized them in the File Room activities. Click any document to read it.</span></div><a class="btn pri" href="#day-1-lab-2">🛠 Open the File Room</a></div>
     <div class="ftree">
       ${inbox.map(([, n, k]) => { const xs = docs.filter(d => d.in === k && !where(d)); return xs.length ? `<div class="fold in"><h3>${esc(n)}<em>${xs.length}</em></h3><ul>${xs.map(li).join('')}</ul></div>` : ''; }).join('')}
       ${C.FOLDERS.map(([k, n]) => { const xs = docs.filter(d => where(d) === k).sort((a, b) => (a.bates?.[0] || 999) - (b.bates?.[0] || 999) || (w.files[a.id].name || '').localeCompare(w.files[b.id].name || '')); return `<div class="fold"><h3>${esc(n)}<em>${xs.length}</em></h3>${xs.length ? `<ul>${xs.map(li).join('')}</ul>` : '<div class="empty">Empty</div>'}</div>`; }).join('')}
     </div>
-  </div></section>`;
+  </div></div></div></section>`;
   wireDossier();
 }
 
@@ -686,8 +687,8 @@ function scorecards() {
     ${pageHead('🏅 My Scorecard', 'Four grading systems · the latest attempt counts')}
     ${systemsHTML(s)}
     <div class="legend"><span class="chip t-g">85%+</span><span class="chip t-a">70–84%</span><span class="chip t-r">Under 70%</span><span>You're <b>Ready</b> at ${READY}% overall with all ${NACT} Skill Activities done.</span></div>
-    ${personDetail(P, RT.myRev)}
-    ${homeBar()}
+    <div class="fit-scroll stack">${personDetail(P, RT.myRev)}
+    ${homeBar()}</div>
   </div></section>`;
 }
 
@@ -779,6 +780,7 @@ function route() {
   else if (/^admin/.test(h)) adminPage();
   else overview();
   const fnav = $('fnav'), n = app.querySelector('.dk-nav'); if (n) { fnav.replaceChildren(n); document.body.classList.add('has-fnav'); } else { fnav.replaceChildren(); document.body.classList.remove('has-fnav'); }
+  app.classList.add('fit');
   app.scrollTop = 0; window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
