@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Merriweather:wght@700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Merriweather:wght@700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lsh.css">
 <style>
 /* Med Sum & Demand Practice Lab: the LSH course sheet (lsh.css) plus the work tools the Demand Specialist uses */
@@ -184,7 +184,7 @@ function nav(h) {
   const r = resumeTarget() || D[0];
   const on = k => ({practice: h === 'practice' || /^day-\d/.test(h), admin: /^admin/.test(h)})[k] ?? h === k;
   const items = [['overview', '📚 Dashboard', '#overview'], ['practice', '🧪 Practice Lab', '#practice'], ['file', '🗂 Case File', '#file'], ['scorecards', '🏅 Scorecard', '#scorecards'], ['admin', '🛡 Admin', '#admin-control']];
-  $('nav').innerHTML = items.map(([k, t, href]) => `<a href="${href}" ${on(k) ? 'aria-current="page"' : ''}>${t}</a>`).join('') + `<a class="portal" href="${PORTAL_URL}">🎓 LSH Academy Index</a>`;
+  $('nav').innerHTML = items.map(([k, t, href]) => `<a href="${href}" ${on(k) ? 'aria-current="page"' : ''}>${t}</a>`).join('') + (PSim() ? `<a class="portal back-link" href="/simulators.html">← LSH Elev8</a>` : `<a class="portal" href="${PORTAL_URL}">🎓 LSH Academy Index</a>`);
 }
 
 /* ---------- shared pieces: logo, completion seal, page header ---------- */
@@ -546,6 +546,8 @@ function activity(d, k) {
 /* ---------- the AI Grader: Claude inside the published page (the sample capability), the CM / EA-PA way ---------- */
 /* On the training site (medsumanddemandtraining) the grader is the site's own signed-in AI endpoint, /api/ai:
    the same Worker, Gemini key pool and session token as the rest of the course. Read-only use of the session. */
+// The LSH Training Portal's simulator kit (simulators/sim.js declares `const Sim`, a global binding that isn't on window)
+const PSim = () => { try { return typeof Sim !== 'undefined' ? Sim : null; } catch (e) { return null; } };
 const SITE_TOKEN = /^[at]\.[^.]+\.\d{12,14}\.[A-Za-z0-9_-]{20,}$/;
 function siteToken() {
   const found = [];
@@ -563,6 +565,10 @@ async function aiGrade(d, a, text) {
   let sample = null; try { sample = await window.claude?.use?.('sample'); } catch (e) {}
   const auto = dp(d.day).act[a.id];
   const prompt = a.product ? GR.prompt(a.product, text, auto ? `${auto.score}% of the auto-checks met` : '') : GR.notePrompt(L, a, text, auto?.score ?? null);
+  if (!sample?.json && PSim()?.ai) {   // on the LSH Training Portal (LSH Elev8): its own signed-in grader, Claude first
+    try { const r = GR.clean(await PSim().ai({messages: [{role: 'user', text: prompt}], json: true, maxTokens: 1500, module: 'medsum'})); return r ? {ok: true, result: r} : {ok: false, code: 'retry'}; }
+    catch (e) { return {ok: false, code: /401|403|sign/i.test(String(e?.message)) ? 'unavailable' : 'retry'}; }
+  }
   if (!sample?.json) {
     if (!siteToken()) return {ok: false, code: 'unavailable'};
     try { const r = GR.clean(await siteGrade(prompt)); return r ? {ok: true, result: r} : {ok: false, code: 'retry'}; }
@@ -614,6 +620,8 @@ async function gradeNote(d, a, text) {
   if (g.ok) Object.assign(rec, g.result, {by: 'ai'}, stamp);
   else Object.assign(rec, {strengths: [], gaps: [], next: ''}, GR.offline(p.act[a.id]?.score, text), {by: 'auto'}, stamp);
   save(); if ($('aig')) drawGrader(d, a);
+  // on the Portal the trainer sees every graded activity with the other simulators' results (/api/sim-results)
+  if (PSim()?.saveResult) { const t = p.act[a.id]; try { PSim().saveResult({simulator: 'medsum-lab', scenario: `Day ${d.day} · ${a.title}`.slice(0, 160), score: rec.score, summary: String(rec.summary || '').slice(0, 600), details: {day: d.day, activity: a.id, tasks: t?.score ?? null, comm: t?.comm ?? null, dims: rec.dims || null, by: rec.by, attempt: rec.tries}}); } catch (e) {} }
 }
 
 /* ---------- 🗂 Case File: the folders as the trainee has organized them ---------- */
@@ -718,7 +726,7 @@ async function adminPage() {
   if (h.startsWith('admin-t-')) return adminTrainee(h, rows.find(r => r.id === h.slice(8)));
   return h === 'admin-rank' ? adminRank(h, rows) : adminSheet(h, rows);
 }
-async function graderStatus() { try { const s = await window.claude?.use?.('sample'); if (s) return {on: true, txt: 'Claude grades inside this page'}; } catch (e) {} if (siteToken()) return {on: true, txt: 'The training site\'s AI grader (signed in)'}; return {on: false, txt: 'Claude not reachable in this view: submissions get an auto-graded estimate from the checks'}; }
+async function graderStatus() { try { const s = await window.claude?.use?.('sample'); if (s) return {on: true, txt: 'Claude grades inside this page'}; } catch (e) {} if (PSim()?.ai) return {on: true, txt: 'The LSH Training Portal\'s AI grader (signed in)'}; if (siteToken()) return {on: true, txt: 'The training site\'s AI grader (signed in)'}; return {on: false, txt: 'Claude not reachable in this view: submissions get an auto-graded estimate from the checks'}; }
 function adminControl(h) {
   const n = scoredRows().length;
   const row = (icon, title, sub, links, btn) => `<div class="kt-card"><span class="ic" aria-hidden="true">${icon}</span><div class="tx"><b>${title}</b><small>${sub}</small></div><div class="lk">${links}</div>${btn}</div>`;
