@@ -2,8 +2,8 @@
    LSH Medsum & Demand Track: wide pages, a floating Back button, BIG AND BOLD Practice.
    Presentation only: no route, storage key, event handler or API is touched. Loaded last, after js/lsh-nexus-design.js.
    - The Dashboard and the Practice page use the full width of the window (a side gutter only).
-   - "← Back to Dashboard" floats at the bottom-left of the window on every page, so it takes no room at the top
-     (the 💬 Feedback button keeps the bottom-right).
+   - "← Back to …" floats in the empty middle of the sticky top bar (just right of the brand), so it takes no
+     room in the page and never covers page content. If the bar is too tight it shrinks to a round ← button.
    - Practice: bigger, bolder type and darker text for contrast.
    ============================================================ */
 (function(){
@@ -12,11 +12,18 @@ const css = `
 /* full width: Dashboard and Practice */
 html body main.main-dash,html body main:has(.px-cats){max-width:none !important;padding-left:max(24px,2.2vw) !important;padding-right:max(24px,2.2vw) !important}
 
-/* floating Back button (every page): out of the page flow, bottom-left */
-html body main > #navBackSlot{position:fixed !important;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(52px + env(safe-area-inset-bottom,0px));z-index:60;margin:0 !important;height:auto;width:auto;pointer-events:none}
+/* floating Back button (every page): out of the page flow, docked in the top bar's free space (placed by dock() below) */
+html body main > #navBackSlot{position:fixed !important;left:var(--mdb-left,16px);top:var(--mdb-top,28px);transform:translateY(-50%);z-index:60;margin:0 !important;height:auto;width:auto;pointer-events:none}
+/* main's entrance animation (pageIn) leaves a transform on main, which would pin a fixed child to main instead of the window: fade only */
+@keyframes mdPageFade{from{opacity:0}to{opacity:1}}
+html body main{animation-name:mdPageFade !important;animation-fill-mode:backwards !important}
+html.mdb-tight body .topbar .brand-text{display:none !important}
+html body main > #navBackSlot.mdb-hide{visibility:hidden}
 html body main > #navBackSlot > *{pointer-events:auto;margin:0 !important}
-html body main > #navBackSlot .nav-back,html body main > #navBackSlot a,html body main > #navBackSlot button{background:#1A2238 !important;color:#fff !important;border:1.5px solid #E8B84B !important;border-radius:9999px !important;padding:10px 18px !important;font-weight:800 !important;font-size:14px !important;box-shadow:0 8px 24px rgba(26,34,56,.35) !important}
-html body main > #navBackSlot .nav-back:hover,html body main > #navBackSlot a:hover,html body main > #navBackSlot button:hover{background:#253052 !important;color:#E8B84B !important}
+html body main > #navBackSlot .nav-back{background:rgba(255,255,255,.06) !important;color:#fff !important;border:1.5px solid #E8B84B !important;border-radius:9999px !important;padding:7px 16px !important;font-weight:800 !important;font-size:14px !important;line-height:1.2 !important;white-space:nowrap;box-shadow:none !important}
+html body main > #navBackSlot .nav-back:hover{background:#E8B84B !important;color:#1A2238 !important}
+html body main > #navBackSlot.mdb-compact .nav-back{font-size:0 !important;width:38px;height:38px;padding:0 !important;display:flex;align-items:center;justify-content:center}
+html body main > #navBackSlot.mdb-compact .nav-back::before{content:"←";font-size:19px;font-weight:900}
 
 /* Practice: BIG AND BOLD, higher contrast */
 html body main:has(.px-cats) .page-hero h1,html body main:has(.px-cats) h1{font-size:clamp(34px,2.6vw,44px) !important;font-weight:900 !important}
@@ -45,4 +52,38 @@ html body .px-day{border:1.5px solid #CBD5E1 !important}
 `;
 const st = document.createElement("style"); st.id = "md-layout-css"; st.textContent = css;
 (document.head || document.documentElement).appendChild(st);
+
+/* Place the Back button in the top bar, between the brand and the menu, every time the page renders or resizes. */
+let queued = false;
+function dock(){
+  queued = false;
+  const slot = document.querySelector("main > #navBackSlot"); if(!slot) return;
+  const btn = slot.querySelector(".nav-back");
+  const bar = document.querySelector(".topbar"), brand = bar && bar.querySelector(".brand");
+  const root = document.documentElement;
+  if(ro && brand && brand !== seen){ seen = brand; ro.disconnect(); ro.observe(brand); ro.observe(bar); }
+  if(!btn || !bar || !brand){ root.classList.remove("mdb-tight"); slot.classList.remove("mdb-compact","mdb-hide"); return; }
+  const place = () => {
+    const tb = bar.getBoundingClientRect(), br = brand.getBoundingClientRect();
+    let right = tb.right - 12;   // only what sits on the brand's own row limits the room (the menu can wrap to a second row)
+    for(const el of bar.querySelectorAll(".nav, .mobile-menu-btn")){ const r = el.getBoundingClientRect();
+      if(r.width > 0 && r.left > br.left && r.top < br.bottom && r.bottom > br.top) right = Math.min(right, r.left); }
+    const left = br.right + 14;
+    slot.style.setProperty("--mdb-left", Math.round(left) + "px");
+    slot.style.setProperty("--mdb-top", Math.round(br.top + br.height / 2) + "px");
+    return right - 14 - left;
+  };
+  root.classList.remove("mdb-tight"); slot.classList.remove("mdb-compact","mdb-hide");
+  let room = place();
+  if(btn.offsetWidth > room) slot.classList.add("mdb-compact");
+  if(38 > room){ root.classList.add("mdb-tight"); room = place(); }   // phones: hide the brand words, keep the logo
+  if(btn.offsetWidth > room) slot.classList.add("mdb-compact");
+  slot.classList.toggle("mdb-hide", bar.classList.contains("nav-open") || 38 > room);
+}
+function queue(){ if(!queued){ queued = true; requestAnimationFrame(dock); } }
+const ro = typeof ResizeObserver === "function" ? new ResizeObserver(queue) : null; let seen = null;
+addEventListener("load", queue, true);   // the logo image can widen the brand after the page renders
+addEventListener("resize", queue); addEventListener("scroll", queue, {passive:true});
+new MutationObserver(queue).observe(document.documentElement, {childList:true, subtree:true});
+queue();
 })();
