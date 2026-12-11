@@ -25,6 +25,11 @@ html body main > #navBackSlot .nav-back:hover{background:#E8B84B !important;colo
 html body main > #navBackSlot.mdb-compact .nav-back{font-size:0 !important;width:38px;height:38px;padding:0 !important;display:flex;align-items:center;justify-content:center}
 html body main > #navBackSlot.mdb-compact .nav-back::before{content:"←";font-size:19px;font-weight:900}
 
+/* Dashboard day cards: the day's topics under the icon, BIG AND BOLD with dark text */
+html body .dash-main .module-card.mc-clean .module-theme{font-size:clamp(15px,1.05vw,17px) !important;font-weight:700 !important;line-height:1.4 !important;color:#1E293B !important;-webkit-line-clamp:4 !important;max-width:100% !important}
+@container (min-height:260px){html body .dash-main .module-card.mc-clean .module-theme{font-size:clamp(16px,1.15vw,18.5px) !important;-webkit-line-clamp:6 !important;max-width:340px !important}}
+@container (max-height:150px){html body .dash-main .module-card.mc-clean .module-theme{-webkit-line-clamp:2 !important}}
+
 /* Practice: BIG AND BOLD, higher contrast */
 html body main:has(.px-cats) .page-hero h1,html body main:has(.px-cats) h1{font-size:clamp(34px,2.6vw,44px) !important;font-weight:900 !important}
 html body main:has(.px-cats) .page-hero p{font-size:clamp(17px,1.15vw,19px) !important;font-weight:600 !important;color:#F1F5F9 !important;max-width:none !important}
