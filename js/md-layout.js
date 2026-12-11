@@ -25,6 +25,13 @@ html body main > #navBackSlot .nav-back:hover{background:#E8B84B !important;colo
 html body main > #navBackSlot.mdb-compact .nav-back{font-size:0 !important;width:38px;height:38px;padding:0 !important;display:flex;align-items:center;justify-content:center}
 html body main > #navBackSlot.mdb-compact .nav-back::before{content:"←";font-size:19px;font-weight:900}
 
+/* Dashboard day cards: the day's topics under the icon, BIG AND BOLD with dark text */
+html body .dash-main .module-card.mc-clean .module-theme{font-size:clamp(15px,1.05vw,17px) !important;font-weight:700 !important;line-height:1.4 !important;color:#1E293B !important;-webkit-line-clamp:4 !important;max-width:100% !important}
+@container (min-height:260px){html body .dash-main .module-card.mc-clean .module-theme{font-size:clamp(16px,1.15vw,18.5px) !important;-webkit-line-clamp:6 !important;max-width:340px !important}}
+@container (max-height:150px){html body .dash-main .module-card.mc-clean .module-theme{-webkit-line-clamp:2 !important}}
+
+html body .dash-main .module-card.mc-clean .module-theme.mc-deck{font-size:clamp(18px,1.35vw,23px) !important;font-weight:800 !important;line-height:1.3 !important;color:#1A2238 !important;-webkit-line-clamp:3 !important}
+
 /* Practice: BIG AND BOLD, higher contrast */
 html body main:has(.px-cats) .page-hero h1,html body main:has(.px-cats) h1{font-size:clamp(34px,2.6vw,44px) !important;font-weight:900 !important}
 html body main:has(.px-cats) .page-hero p{font-size:clamp(17px,1.15vw,19px) !important;font-weight:600 !important;color:#F1F5F9 !important;max-width:none !important}
@@ -52,6 +59,25 @@ html body .px-day{border:1.5px solid #CBD5E1 !important}
 `;
 const st = document.createElement("style"); st.id = "md-layout-css"; st.textContent = css;
 (document.head || document.documentElement).appendChild(st);
+
+/* Dashboard day cards: the middle shows the day's Canva deck title (js/md-canva-decks.js), not the long topic list.
+   The full topic list stays on the card as a tooltip and under Topics. */
+const deckTitle = id => { const x = window.MD_CANVA && window.MD_CANVA[String(id)]; return x && x.deck ? String(x.deck).replace(/^Day\s*\d+\s*:\s*/i, "").trim() : ""; };
+function wrapCards(){
+  if(typeof moduleCard !== "function" || moduleCard.__deck) return;
+  const inner = moduleCard;
+  moduleCard = function(d){
+    const html = inner.apply(this, arguments), t = deckTitle(d && d.id); if(!t || html.indexOf("module-theme") < 0) return html;
+    const tp = document.createElement("template"); tp.innerHTML = html.trim();
+    const el = tp.content.querySelector(".module-theme"); if(!el) return html;
+    el.title = el.textContent; el.textContent = t; el.classList.add("mc-deck");
+    return tp.innerHTML;
+  };
+  for(const k of Object.keys(inner)) moduleCard[k] = inner[k];
+  moduleCard.__deck = true;
+  if(typeof render === "function" && document.querySelector(".module-card .module-theme:not(.mc-deck)")) try { render(); } catch(e) {}
+}
+wrapCards(); addEventListener("DOMContentLoaded", wrapCards);
 
 /* Place the Back button in the top bar, between the brand and the menu, every time the page renders or resizes. */
 let queued = false;
