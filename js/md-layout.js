@@ -12,6 +12,12 @@ const css = `
 /* full width: Dashboard and Practice */
 html body main.main-dash,html body main:has(.px-cats){max-width:none !important;padding-left:max(24px,2.2vw) !important;padding-right:max(24px,2.2vw) !important}
 
+/* lesson slides (a day's slide stage): full width like the Dashboard, and the slide card uses the window's height */
+html body main:has(.lesson-stage){max-width:none !important;padding-left:max(24px,2.2vw) !important;padding-right:max(24px,2.2vw) !important}
+@media(min-width:1001px){html body main .lesson-stage #lessonSlideWrap > *{max-width:min(100%,1500px) !important}}
+html body main .lesson-stage .task-panel > ul{list-style-position:inside;padding-left:0}
+@media(max-width:700px){html body main:has(.lesson-stage){padding-left:12px !important;padding-right:12px !important}}
+
 /* floating Back button (every page): out of the page flow, docked in the top bar's free space (placed by dock() below) */
 html body main > #navBackSlot{position:fixed !important;left:var(--mdb-left,16px);top:var(--mdb-top,28px);transform:translateY(-50%);z-index:60;margin:0 !important;height:auto;width:auto;pointer-events:none}
 /* main's entrance animation (pageIn) leaves a transform on main, which would pin a fixed child to main instead of the window: fade only */
