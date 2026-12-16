@@ -165,6 +165,8 @@ async function boot() {
       RT.db.collection('reviews').onSnapshot(q => { RT.rev = {}; q.docs.forEach(x => RT.rev[x.id] = x.data()); if (/^#admin(-rank)?$/.test(location.hash)) adminPage(); }, () => {});
     }
   } catch (e) {}
+  // a #next opened before the saved work loaded: aim again now that it has, unless the trainee has moved on
+  if (NEXT_SET && location.hash === '#' + NEXT_SET) { NEXT_SET = nextHash(); history.replaceState(null, '', '#' + NEXT_SET); }
   route();
 }
 
@@ -810,8 +812,12 @@ function adminTrainee(h, r) {
 }
 
 /* ---------- routing: hash routes, the LSH standard (#overview, #practice, #day-N-lab, #day-N-lab-K, #file, #scorecards, #admin…) ---------- */
+let NEXT_SET = '';
+const nextHash = () => { const r = resumeTarget(); return r ? `day-${r.day}-lab-${firstOpen(r) || 1}` : 'scorecards'; };
 function route() {
-  const h = location.hash.slice(1) || 'overview';
+  let h = location.hash.slice(1) || 'overview';
+  // #next: straight to the next Skill Activity not done yet (the course's Practice Lab link), so the order is never in doubt
+  if (h === 'next') { h = nextHash(); NEXT_SET = h; history.replaceState(null, '', '#' + h); }
   nav(h);
   document.querySelectorAll('#dv').forEach(x => x.remove());
   const m = h.match(/^day-(\d)(?:-lab(?:-(\d))?)?$/);

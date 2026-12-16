@@ -175,7 +175,7 @@ function ensureShell(){
   document.body.appendChild(frameShell);
   const pill = document.createElement("button");
   pill.id = "md-toolpill"; pill.hidden = true; pill.className = "btn btn-navy";
-  pill.onclick = ()=> openTool(currentFrame);
+  pill.onclick = ()=> openTool(currentFrame, "frame");
   document.body.appendChild(pill);
   document.addEventListener("keydown", e=>{ if(e.key==="Escape" && !frameShell.hidden) closeToolFrame(); });
   window.addEventListener("resize", placeFrame);
@@ -194,6 +194,15 @@ function paintShell(){
   Object.entries(frames).forEach(([id,f])=>{ f.style.display = id===currentFrame ? "block" : "none"; });
 }
 // extra: an optional query string for this opening, e.g. "mock=MC-04" opens that CMS Training Library case.
+// 🪟 By default a tool opens in its own window beside the course (the right part of the screen), so the trainee works
+// side by side; mode "frame" opens it inside the portal instead, "tab" in a new tab. A blocked pop-up falls back to the frame.
+function popBeside(href, id){
+  const sw = (window.screen && screen.availWidth) || 1440, sh = (window.screen && screen.availHeight) || 900, w = Math.max(720, Math.round(sw * 0.56));
+  let win = null;
+  try{ win = window.open(href, "md-tool-" + id, `popup=yes,width=${w},height=${sh},left=${Math.max(0, sw - w)},top=0,resizable=yes,scrollbars=yes`); }catch(e){}
+  if(win){ try{ win.focus(); }catch(e){} return true; }
+  return false;
+}
 window.openTool = function(id, mode, extra){
   id = id || currentFrame || "cms";
   const t = mdTool(id);
@@ -202,6 +211,7 @@ window.openTool = function(id, mode, extra){
   let href = toolHref(t);
   if(extra) href += (href.includes("?") ? "&" : "?") + extra;
   if(mode==="tab"){ window.open(href, "_blank", "noopener"); return; }
+  if(mode!=="frame" && popBeside(href, id)){ if(frameShell && !frameShell.hidden) closeToolFrame(); return; }
   ensureShell();
   if(!frames[id] || frames[id].dataset.src !== href){
     if(frames[id]) frames[id].remove();
@@ -764,7 +774,7 @@ window.renderTrainingTools = function(){
     <div class="md-tools">${tools.map(t=>`<div class="card md-tool${t.live?"":" soon"}">
       <div class="md-tool-h"><span class="md-tool-ic">${t.icon}</span><div><b>${E(t.name)}</b><div><span class="md-badge ${t.live?"live":"soon"}">${t.live?"● Live":"Coming soon"}</span></div></div></div>
       <p>${E(t.desc)}</p>
-      ${t.live?`<div class="md-tool-act"><button class="btn btn-primary btn-sm" onclick="openTool('${t.id}')">Open in portal</button><button class="btn btn-ghost btn-sm" onclick="openTool('${t.id}','tab')">New tab ↗</button></div>
+      ${t.live?`<div class="md-tool-act"><button class="btn btn-primary btn-sm" onclick="openTool('${t.id}','frame')">Open in portal</button><button class="btn btn-ghost btn-sm" onclick="openTool('${t.id}','tab')">New tab ↗</button></div>
         <div class="md-tool-url">${E(t.url.replace(/^https:\/\//,""))}</div>`
       :`<p class="md-tool-note">Until it's live, Skill Builder steps for this tool are logged as <b>Tasks</b> in LSH CaseWorks.</p>`}
     </div>`).join("")}</div>
@@ -788,7 +798,7 @@ window.renderCallSimulator = function(){
   const card = (t, extra)=> `<div class="card md-tool${t.live?"":" soon"}">
       <div class="md-tool-h"><span class="md-tool-ic">${t.icon}</span><div><b>${E(t.name.replace(/ \(LSH Training Portal\)$/,""))}</b><div><span class="md-badge ${t.live?"live":"soon"}">${t.live?"● Live on the LSH Training Portal":"Coming soon"}</span></div></div></div>
       <p>${E(t.desc)}</p>${extra||""}
-      ${t.live?`<div class="md-tool-act"><button class="btn btn-primary btn-sm" onclick="openTool('${t.id}')">Open here</button><button class="btn btn-ghost btn-sm" onclick="openTool('${t.id}','tab')">New tab ↗</button></div>`:""}
+      ${t.live?`<div class="md-tool-act"><button class="btn btn-primary btn-sm" onclick="openTool('${t.id}','frame')">Open here</button><button class="btn btn-ghost btn-sm" onclick="openTool('${t.id}','tab')">New tab ↗</button></div>`:""}
     </div>`;
   return `<p class="eyebrow">LSH Sims</p>
     <h1 style="color:var(--navy);font-size:26px;margin:6px 0 8px">🛠 LSH Sims</h1>
