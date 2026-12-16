@@ -83,23 +83,36 @@ window.mdToolCategory = (id)=> { const t = PRACTICE_TOOLS.find(x=>x.id===id); re
    THE PLAN: every day, three categories
    ================================================================ */
 const SIM = (id, extra)=> Object.assign({kind:"sim", id}, extra||{});
+/* 🗂 Each trainee works their own case file in the Practice Lab and in LSH CaseWorks (practice-lab/data/case-list.js,
+   written by .github/scripts/md-cases.mjs): one of the files, picked from the trainee's ID so it never changes. The
+   lessons' Skill Builders stay on Dana Whitfield's file, the class example. A trainer sees the Whitfield file. */
+window.mdLabCase = function(){
+  const L = window.MD_CASES || []; if(!L.length) return null;
+  const id = String(state.traineeId || "");
+  if(state.isAdmin || !id) return L[0];
+  let h = 0; for(const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return L[h % L.length];
+};
+const myCase = ()=> window.mdLabCase() || {client:"your client", caseworx:"", matter:"your case", slug:"whitfield"};
+const labHref = ()=> `/practice-lab/?case=${encodeURIComponent(myCase().slug)}#next`;
+window.mdOpenMyCase = function(search){ const c = myCase(); openTool("cms", null, !search && c.caseworx ? "mock=" + encodeURIComponent(c.caseworx) : ""); };
 const RP = (categoryId, topicId)=> ({kind:"rp", categoryId, topicId});
 const PLAN = {
   1:{think:["mdIntake1"],
      talk:[RP("providers","itemized"), RP("providers","recordsfee"), RP("client","worth")],
-     do:[SIM("cms",{title:"Set up the demand work in Dana's LSH CaseWorks case", note:"Correct the DOI, the provider list, records under Medical, bills under Bills, the week's tasks"})]},
+     do:[SIM("cms",{search:true, title:(c)=>`Find your case in LSH CaseWorks: ${c.client}`, note:(c)=>`Search for ${c.client}${c.caseworx ? ` (file ${c.caseworx})` : ""} and open the case. It is already set up, with the records and bills on file: nothing to upload. Correct the DOI, add the provider list as a Note, and the week's tasks.`})]},
   2:{think:["mdChron2"],
      talk:[RP("client","gapcall"), RP("providers","wrongpatient")],
-     do:[SIM("cms",{title:"Save the chronology and medical summary in LSH CaseWorks", note:"Upload both under Medical and add the attorney's flag note"})]},
+     do:[SIM("cms",{title:"Save the chronology and medical summary in LSH CaseWorks", note:(c)=>`In ${c.client}'s case: upload both under Medical and add the attorney's flag note`})]},
   3:{think:["mdBills3"],
      talk:[RP("providers","lopcall"), RP("adjuster","paidbilled")],
-     do:[SIM("cms",{title:"Save the bills itemization in LSH CaseWorks", note:"Billed and paid columns, the exclusions note, the lien list task for the Case Manager"})]},
+     do:[SIM("cms",{title:"Save the bills itemization in LSH CaseWorks", note:(c)=>`In ${c.client}'s case: billed and paid columns, the exclusions note, the lien list task for the Case Manager`})]},
   4:{think:["mdDemand4"],
      talk:[RP("client","impact"), RP("client","worth")],
-     do:[SIM("cms",{title:"Save the corrected draft demand in LSH CaseWorks", note:"Corrections note and the attorney review task"}), SIM("email",{note:"Generate a practice inbox and clear it — records, bills and adjuster emails"})]},
+     do:[SIM("cms",{title:"Save the corrected draft demand in LSH CaseWorks", note:(c)=>`In ${c.client}'s case: the corrections note and the attorney review task`}), SIM("email",{note:"Generate a practice inbox and clear it — records, bills and adjuster emails"})]},
   5:{think:["mdPacket5"],
      talk:[RP("adjuster","takeit"), RP("adjuster","priorrecords"), RP("adjuster","deadline"), RP("client","lowoffer")],
-     do:[SIM("cms",{title:"Log Keystone's responses in LSH CaseWorks", note:"The offer note, deadlines, the rebuttal review and the prior-records task"})]}
+     do:[SIM("cms",{title:"Log the insurer's responses in LSH CaseWorks", note:(c)=>`In ${c.client}'s case: the offer note, deadlines, the rebuttal review and the prior-records task`})]}
 };
 
 function rpLabel(it){
@@ -121,10 +134,11 @@ function itemView(it){
   if(it.kind==="sim"){
     const t = mdTool(it.id); if(!t) return null;
     const logged = Object.values(state.cmsLog||{}).some(v=>(v.platform||"cms")===it.id);
-    const name = it.title || t.name.replace(/ \(LSH Training Portal\)$/,"");
-    return {icon:t.icon, title:name, desc:it.note || t.desc, where: it.id==="cms" ? "🗂 LSH CaseWorks" : "LSH Training Portal",
+    const val = (x)=> typeof x === "function" ? x(myCase()) : x;
+    const name = val(it.title) || t.name.replace(/ \(LSH Training Portal\)$/,"");
+    return {icon:t.icon, title:name, desc:val(it.note) || t.desc, where: it.id==="cms" ? "🗂 LSH CaseWorks" : "LSH Training Portal",
       done: logged && it.id!=="cms", doneLabel:"✓ Work logged", live:t.live,
-      act: it.go ? `goto('${it.go}')` : `openTool('${it.id}')`};
+      act: it.go ? `goto('${it.go}')` : it.id === "cms" ? `mdOpenMyCase(${it.search ? "true" : "false"})` : `openTool('${it.id}')`};
   }
   return null;
 }
@@ -158,7 +172,7 @@ window.renderPracticeHub = function(){
   return `<p class="eyebrow">Practice</p>
     <h1 style="color:var(--navy);font-size:26px;margin:6px 0 8px">🧪 Practice</h1>
     <p style="color:var(--ink-soft);font-size:14px;max-width:84ch;margin:0 0 14px">Every practice tool in one place, organized the same way for every day. Each day has all three kinds of practice: <b>think</b> it through on the case documents, <b>say</b> it on a call, and <b>do</b> it in LSH CaseWorks. Each day's tools open when you reach that day${state.isAdmin ? " (as an admin you can open all of them)" : ""}.</p>
-    <a class="px-lab" href="/practice-lab/#next" title="Opens your next Skill Activity"><span class="ic">🧪</span><span class="tx"><b>Med Sum &amp; Demand Practice Lab</b><span>25 Skill Activities on the Whitfield file: brief and exhibits, graded tasks, live calls and the AI Grader.</span></span><span class="go">Continue: next activity →</span></a>
+    <a class="px-lab" href="${labHref()}" title="Opens your next Skill Activity"><span class="ic">🧪</span><span class="tx"><b>Med Sum &amp; Demand Practice Lab</b><span>25 Skill Activities on your own case file, ${E(myCase().matter)}${myCase().caseworx ? ` (🗂 LSH CaseWorks file ${E(myCase().caseworx)})` : ""}: brief and exhibits, graded tasks, live calls and the AI Grader.</span></span><span class="go">Continue: next activity →</span></a>
     <div class="px-cats">${["think","talk","do"].map(c=>`<div class="px-cat ${c}"><span class="ic">${CATS[c].icon}</span><b>${CATS[c].label}</b><p>${CATS[c].blurb}</p></div>`).join("")}</div>
     <div class="px-bar">${chip("day","all","All days")}${[1,2,3,4,5].map(n=>chip("day",n,"Day "+n)).join("")}<span class="sep"></span>${chip("cat","all","All")}${["think","talk","do"].map(c=>chip("cat",c,CATS[c].icon+" "+CATS[c].label)).join("")}</div>
     ${blocks}
@@ -166,7 +180,7 @@ window.renderPracticeHub = function(){
       <div class="px-grid" style="margin-top:10px">
         <div class="px-col think"><h3>${CATS.think.icon} Review</h3>${itemHTML({icon:"📁", title:"Case Documents", desc:"Every Dana Whitfield document the tools use — records, bills, insurer letters, the draft demand and the responses.", where:"In this portal", act:"goto('casedocs')"})}${itemHTML({icon:"📂", title:"Case File", desc:"The one-page summary of Dana's case, the bills key and the timeline.", where:"In this portal", act:"goto('clientprofile')"})}</div>
         <div class="px-col talk"><h3>${CATS.talk.icon} Open practice</h3>${itemHTML({icon:"🎲", title:"Quick roleplay call", desc:"A random live call from this course, no setup.", where:"Live roleplay", act:"rpLaunchQuickPractice()"})}${itemHTML({icon:"🔥", title:"All roleplay situations", desc:"Pick any category, situation, difficulty and persona.", where:"Live roleplay", act:"state.rpHub={step:'category'};goto('crisisroleplay')"})}</div>
-        <div class="px-col do"><h3>${CATS.do.icon} Platforms</h3>${itemHTML({icon:"🗂", title:"LSH CaseWorks", desc:"Keep Dana's case, medsum, itemization and demand.", where:"🗂 LSH CaseWorks", act:"openTool('cms')"})}${itemHTML({icon:"🧰", title:"All tools, sign-in help & my work log", desc:"Every platform's address, how sign-in works inside the portal, and the IDs and scores you've logged.", where:"In this portal", act:"goto('tools')"})}</div>
+        <div class="px-col do"><h3>${CATS.do.icon} Platforms</h3>${itemHTML({icon:"🗂", title:"LSH CaseWorks", desc:`Keep your case (${myCase().client}): the medsum, itemization and demand.`, where:"🗂 LSH CaseWorks", act:"mdOpenMyCase(false)"})}${itemHTML({icon:"🧰", title:"All tools, sign-in help & my work log", desc:"Every platform's address, how sign-in works inside the portal, and the IDs and scores you've logged.", where:"In this portal", act:"goto('tools')"})}</div>
       </div></div>`;
 };
 window.pxSetFilter = function(group, val){

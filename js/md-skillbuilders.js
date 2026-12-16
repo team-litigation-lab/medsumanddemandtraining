@@ -458,7 +458,7 @@ TOOLS.mdIntake1 = ()=>[
   {label:"Call & LSH CaseWorks", html: part("D. Live call — then set up the demand work in LSH CaseWorks",
     "Make the call (pick the scenario at the top: Bayside billing, or Dana to confirm her providers). Then put the demand work into LSH CaseWorks so anyone on the team could see where it stands.",
     `<div style="margin-top:4px">${renderCrisisRoleplaySection("mdIntake1", "Live call — the AI plays Bayside's billing office or Dana (pick the scenario at the top)")}</div>`
-    + cmsStep("mdIntake1:cms", "Open Dana Whitfield's case in LSH CaseWorks. Correct the <b>date of incident to 03/14/2026</b>. Add the <b>provider list</b> as a Note (each provider: records received? bills received? itemized?). Upload the records under <b>Medical</b> and the bills under <b>Bills</b>. Add Tasks: Bayside itemized bill (follow up 10/07), flag the 2025 low back records to the attorney, chronology (10/06), itemization (10/07), demand draft (10/08). Save and log the Case ID."))}
+    + cmsStep("mdIntake1:cms", "In LSH CaseWorks, <b>search for Dana Whitfield</b> (file MC-77) and open her case. It is already set up, with her records and bills on file: there is nothing to upload. Correct the <b>date of incident to 03/14/2026</b>. Add the <b>provider list</b> as a Note (each provider: records received? bills received? itemized?). Add Tasks: Bayside itemized bill (follow up 10/07), flag the 2025 low back records to the attorney, chronology (10/06), itemization (10/07), demand draft (10/08). Save and log the Case ID."))}
 ];
 
 /* ---------- DAY 2 · Chronology & Summary Builder ---------- */

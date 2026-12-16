@@ -44,6 +44,15 @@ Over five days the trainee takes the file from the handoff to the settlement:
 
 The facts are in `build/md_casefile.js` (the Case File page). The AI grader reads the same file.
 
+### Each trainee works their own case
+
+Dana Whitfield stays the class example in the lessons and Skill Builders (her LSH CaseWorks file is MC-77). The **Practice Lab** and the Practice hub's LSH CaseWorks activities use the trainee's **own assigned case**, one of six: Whitfield, Nora Castellanos, Leah Brennan, Tamika Rhodes, Erin Valdez and Grace Holloway (CaseWorks MC-77 … MC-82).
+
+- **Assignment:** `window.mdLabCase()` in `js/md-practice.js` picks a case from the trainee's ID (the same ID always gets the same case). Trainers and anyone not signed in get Whitfield.
+- **The cases** are the Whitfield Practice Lab with different people, places, payers and providers, dates shifted by whole weeks (so every weekday stays a weekday) and amounts scaled so every total still ties out. `.github/scripts/md-cases.mjs` writes them to `practice-lab/c/<slug>/` and the list to `practice-lab/data/case-list.js`. Each keeps its progress under its own key (`lsh-md-practice-v1-<slug>`). **Change the Whitfield Practice Lab, then run `node .github/scripts/md-cases.mjs`**: CI runs it with `--check` and fails if a copy is out of date or a Whitfield fact is left in one.
+- **Routing:** the course links to `/practice-lab/?case=<slug>#next`. The Practice Lab remembers the case (`md.labCase`) and moves to `practice-lab/c/<slug>/`, keeping the page (`#day-…`).
+- **LSH CaseWorks:** each case is already filed there (casemanagementtraining `mock-cases.js`, Pending Demand, records and bills on file). On Day 1 the trainee searches for their client; afterwards the activities open the file (`?mock=MC-xx`). Nothing is uploaded.
+
 ## What's in it
 
 | Area | Where |
