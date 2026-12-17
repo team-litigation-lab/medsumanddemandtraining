@@ -9671,7 +9671,6 @@ function renderToolCards(tools){
 function toolHead(t){
   const relatedDayId = t.relates ? parseInt(t.relates.replace(/[^0-9]/g,""), 10) : null;
   return `
-    <a class="back-link" onclick="goto('practice')">&larr; Back to Skill Builders</a>
     ${relatedDayId ? `<div class="tool-day-banner">[ Day ${relatedDayId} Skill Builders ]</div>` : ""}
     <div class="card tool-shell">
       <div class="toolhead">
@@ -9679,7 +9678,6 @@ function toolHead(t){
         <div class="toolhead-actions">
           <span class="lab-save-status" id="labSaveStatus">💾 Auto-save on</span>
           <button class="btn btn-ghost btn-sm" onclick="saveLabNow()">💾 Save</button>
-          ${relatedDayId ? `<button class="btn btn-ghost btn-sm" onclick="returnToLessonCard(${relatedDayId})">Return to Progress</button>` : ""}
         </div>
       </div>
       <div id="toolBody"></div>
@@ -10200,14 +10198,17 @@ function wizardGoTo(i, keepScroll){
   if(!keepScroll) window.scrollTo({top:0, behavior:"smooth"});
 }
 window.wizardGoTo = wizardGoTo;
-/* Bottom navigation for every lab: Back · Next: <next activity> · and on the last activity, Return to Progress */
+/* Bottom navigation for every lab: ← Back to Progress (the one way back, on every part) · ← Previous · Next: <next activity>;
+   on the last activity the primary button is ✓ Back to Progress itself */
+const progressGo = dayId => dayId ? `returnToLessonCard(${dayId})` : `goto('practice')`;
 function wizardNavHtml(i){
   const labels = toolState.wizardLabels || [], n = labels.length, dayId = toolState.wizardDayId;
   return `
-      <button class="btn btn-ghost" ${i===0?'disabled':''} onclick="wizardGoTo(${i-1})">&larr; Back</button>
+      ${i<n-1 ? `<button class="btn btn-ghost nav-progress" onclick="${progressGo(dayId)}">&larr; Back to Progress</button>` : ""}
+      <button class="btn btn-ghost" ${i===0?'disabled':''} onclick="wizardGoTo(${i-1})">&larr; Previous</button>
       <span class="wizard-nav-counter">${i+1} / ${n}</span>
       ${i<n-1 ? `<button class="btn btn-primary" onclick="wizardGoTo(${i+1})">Next: ${esc(labels[i+1]||"")} &rarr;</button>`
-              : `<button class="btn btn-primary" onclick="${dayId ? `returnToLessonCard(${dayId})` : `goto('practice')`}">✓ Return to Progress</button>`}
+              : `<button class="btn btn-primary" onclick="${progressGo(dayId)}">✓ Back to Progress</button>`}
     `;
 }
 /* ============================================================
@@ -17584,7 +17585,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="js/slide-scripts/canva-day4.js?v=1"></script>
 <script src="js/slide-scripts/canva-day5.js?v=1"></script>
 <script src="js/md-canva-decks.js?v=1"></script>
-<script src="js/md-updates.js?v=10"></script>
+<script src="js/md-updates.js?v=11"></script>
 <script src="js/md-documents.js?v=2"></script>
 <script src="/practice-lab/data/case-list.js?v=1"></script>
 <script src="js/md-skillbuilders.js?v=8"></script>
