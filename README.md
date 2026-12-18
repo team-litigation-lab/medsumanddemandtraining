@@ -290,7 +290,7 @@ The smoke and requests tests need Playwright.
 3. **Secrets** (the same as the other courses):
    - `MASTER_ADMIN_PASSWORD`: admin sign-in (the LSH Training Portal's master admin password: one password on every platform); setting it switches on secure mode. Set it as a Secret.
   - `AI_GATEWAY_SECRET`: optional (a Secret; the same value as on the Portal). When set, every AI call goes to the Main Portal's shared AI gateway (`/api/ai-gateway`): one master key pool and one shared budget for every call flow, counted per program. Without it this Worker uses its own `GEMINI_API_KEY` pool.
-   - `GEMINI_API_KEY`: AI grading and roleplays. The name must be exactly this.
+   - `GEMINI_API_KEY`: AI grading and roleplays. The name must be exactly this. Not needed when `AI_GATEWAY_SECRET` is set. `/version` names the provider that answers ("AI provider: …"); `none` there means every AI feature is answering an error.
    - `SESSION_SECRET`: optional.
    - `WORKSPACE_URL` and `WORKSPACE_SECRET`: the 🗂 Case Workspace (see `build/workspace/apps-script/SETUP.md`). The trainees' Google domain is `WS_DOMAIN` in `worker.js` and `CONFIG.DOMAIN` in `Code.gs`; change both together.
 4. **Training Portal (optional):**
