@@ -88,6 +88,16 @@ const pageCanonical = pageScope.canonicalBatch, pageClean = pageScope.cleanBatch
     if (back.status !== 200 || !back.body.existing) fail(`a trainee already registered under an older code should keep signing in: ${JSON.stringify(back)}`);
     else if (back.body.id !== 'old-hand--b1') fail(`they should get their own record back: ${back.body.id}`);
 
+    // 6: the cohort ranking takes in everyone in the trainee's batch, whatever form each record's Batch ID was saved in
+    store.set('md:trainee:pat-one--b100926', JSON.stringify({ id: 'pat-one--b100926', name: 'Pat One', batch: 'B100926', approved: true }));
+    store.set('md:trainee:sam-two--b10092026', JSON.stringify({ id: 'sam-two--b10092026', name: 'Sam Two', batch: 'B10092026', approved: true }));
+    store.set('md:trainee:lee-three--b-10-09-26', JSON.stringify({ id: 'lee-three--b-10-09-26', name: 'Lee Three', batch: 'b 10-09-26', approved: true }));
+    store.set('md:trainee:kim-other--b110926', JSON.stringify({ id: 'kim-other--b110926', name: 'Kim Other', batch: 'B110926', approved: true }));
+    const me = await signIn('Pat One', 'B100926');
+    const rank = await worker.default.fetch(new Request('http://x/api/ranking', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + me.body.token }, body: '{}' }), env, { waitUntil() { } }).then(r => r.json());
+    const names = ((rank && rank.trainees) || []).map(t => t.name).sort();
+    if (JSON.stringify(names) !== JSON.stringify(['Lee T.', 'Pat O.', 'Sam T.'])) fail(`the ranking should list the three trainees of batch B100926 (however it was typed), and nobody else: ${JSON.stringify(names)}`);
+
     if (failures.length) { console.log(`\n${failures.length} failure(s):`); failures.forEach((f, i) => console.log(`${i + 1}. ${f}`)); process.exit(1); }
     console.log('Batch IDs are B + MMDDYY everywhere: the page and the Worker read them the same way, older codes keep working, and a new registration needs a real one.');
 })().catch(e => { console.error(e); process.exit(1); });
