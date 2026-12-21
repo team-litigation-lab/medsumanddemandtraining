@@ -66,6 +66,11 @@ const IGNORE = /Failed to load resource|ERR_|net::|favicon/;
                 if (!m.length || m.some(x => !x.startsWith(`1/${DAYS.length} `))) errs.push(`Day ${last.id} Knowledge Check result: certificate count reads ${JSON.stringify(m)}, not 1/${DAYS.length}`);
                 state.progress = keep;
             }
+            // an AI key problem names this course's Worker, where the key is set
+            for (const m of ['No AI key is configured on this Worker', 'invalid x-api-key (Gemini): API key not valid']) {
+                const t = friendlyAiError(new Error(m));
+                if (!/medsumanddemandtraining/.test(t) || /ea-pa-training/.test(t)) errs.push(`AI error "${m}" sends the trainer to the wrong Worker: ${t}`);
+            }
             for (const t of ['audit', 'activities', 'fbstyle']) {   // admin tabs (state.isAdmin is on)
                 try { goto('admin'); setAdminTab(t); await sleep(400); render(); } catch (e) { errs.push(`admin tab ${t}: ${e.message}`); }
             }
