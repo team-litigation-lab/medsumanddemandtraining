@@ -763,6 +763,34 @@ export default {
         return json({ token: await makeToken(env, tok.role, tok.id, SESSION_IDLE_HOURS) });
       }
 
+      /* ---------- training tools open signed in (js/lsh-tool-links.js), as in Case Management Training ----------
+         A fresh Portal-style ticket for the person signed in here, so LSH CaseWorks and the Portal's simulators (which take
+         the Portal's ticket, signed with the same PORTAL_SSO_SECRET) open without their log-in page: a trainee as
+         themselves, a trainer as a trainer. Good for 5 minutes. p "tool": no training program takes it, so it can't open one. */
+      if (path === "/api/auth/tool-ticket") {
+        if (!portalSecret(env)) return json({ error: "not-available" }, 501);
+        // (j: a few random characters, as the Portal's makeTicket adds: two tickets made in the same millisecond are two tickets)
+        const sign = async (t) => { t.j = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(6)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+          const payload = btoa(String.fromCharCode(...enc.encode(JSON.stringify(t)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+          return `${payload}.${await hmac("portal-sso:" + portalSecret(env), payload)}`; };
+        // a trainer: the Portal's own administrator ticket ({r: "a"}); a fresh one for every tool opened (each is taken once)
+        if (tok.role === "a") return json({ ticket: await sign({ r: "a", n: "", p: "tool", exp: Date.now() + 5 * 60 * 1000 }), admin: true });
+        if (tok.role !== "t") return json({ error: "not-available" }, 403);
+        const kv = kvOf(env);
+        const rec = JSON.parse((await kv.get(`trainee:${tok.id}`)) || "null");
+        if (!rec || rec.approved !== true || rec.archived) return json({ error: "not-approved" }, 403);
+        const words = String(rec.name || "").trim().split(/\s+/).filter(Boolean);
+        const first = String(rec.firstName || words[0] || "").trim(), last = String(rec.lastName || words.slice(1).join(" ") || "").trim();
+        if (!first || !last) return json({ error: "no-name" }, 400);
+        // the ticket names only the trainee this session belongs to: the name and batch must lead back to the token's own id
+        const ids = candidateIds(`${first} ${last}`, rec.batch);
+        if (![ids.newId, ids.rawId, ids.legacyId].includes(tok.id)) return json({ error: "identity-mismatch" }, 403);
+        // u: the trainee's Portal account id (set only from the Portal's own ticket), the one thing the Portal trusts
+        const u = typeof rec.portalUid === "string" ? rec.portalUid.trim().slice(0, 80) : "";
+        if (!u) return json({ error: "Your training tools can't open signed in yet. Please open Med Sum & Demand Training again from the LSH Training Portal once (that links this account to your Portal account), then open the tool again.", code: "portal-uid-missing" }, 409);
+        return json({ ticket: await sign({ first, last, b: String(rec.batch || ""), u, p: "tool", exp: Date.now() + 5 * 60 * 1000 }) });
+      }
+
       /* ---------- AI proxy (signed-in users only, so strangers can't spend your credits) ---------- */
       // (the path keeps its old name so pages already open in browsers keep working)
       if (path === "/api/claude" || path === "/api/ai") {

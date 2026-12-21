@@ -199,8 +199,12 @@ function paintShell(){
 function popBeside(href, id){
   const sw = (window.screen && screen.availWidth) || 1440, sh = (window.screen && screen.availHeight) || 900, w = Math.max(720, Math.round(sw * 0.56));
   let win = null;
-  try{ win = window.open(href, "md-tool-" + id, `popup=yes,width=${w},height=${sh},left=${Math.max(0, sw - w)},top=0,resizable=yes,scrollbars=yes`); }catch(e){}
-  if(win){ try{ win.focus(); }catch(e){} return true; }
+  // (opened blank first so the browser doesn't block it, then sent to the address with a fresh sign-in ticket: js/lsh-tool-links.js)
+  try{ win = window.open(window.LSHToolLinks ? "about:blank" : href, "md-tool-" + id, `popup=yes,width=${w},height=${sh},left=${Math.max(0, sw - w)},top=0,resizable=yes,scrollbars=yes`); }catch(e){}
+  if(win){
+    if(window.LSHToolLinks) LSHToolLinks.ticketed(href).then(u=>u, ()=>href).then(u=>{ try{ win.location.replace(u); }catch(e){ win.location = u; } });
+    try{ win.focus(); }catch(e){} return true;
+  }
   return false;
 }
 window.openTool = function(id, mode, extra){
@@ -216,7 +220,9 @@ window.openTool = function(id, mode, extra){
   if(!frames[id] || frames[id].dataset.src !== href){
     if(frames[id]) frames[id].remove();
     const f = document.createElement("iframe");
-    f.src = href; f.dataset.src = href; f.title = t.name;
+    f.dataset.src = href; f.title = t.name;
+    // the tool opens signed in, with no log-in page: its address gets a fresh ticket (js/lsh-tool-links.js)
+    if(window.LSHToolLinks) LSHToolLinks.ticketed(href).then(u=>u, ()=>href).then(u=>{ if(f.dataset.src === href) f.src = u; }); else f.src = href;
     // microphone: the Call Sim listens when trainees answer by voice
     f.setAttribute("allow", "microphone; autoplay; clipboard-read; clipboard-write; fullscreen");
     f.setAttribute("referrerpolicy", "no-referrer-when-downgrade");
