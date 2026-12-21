@@ -650,7 +650,7 @@ export default {
       if (path === "/api/auth/status") return json({ secure, portalOnly: portalOnly(env), portalSecret: !!portalSecret(env) });
       if (path === "/api/auth/admin") {
         if (!secure) return json({ error: "not-configured" }, 501);
-        const { passphrase } = await request.json();
+        const { passphrase } = (await request.json().catch(() => null)) || {};
         await new Promise((r) => setTimeout(r, 400)); // slow down guessing
         const given = normPass(passphrase), want = normPass(adminPass(env));
         if (!given || !want || !safeEqual(given, want)) return json({ error: "Incorrect password" }, 401);
@@ -677,7 +677,7 @@ export default {
       };
       if (path === "/api/auth/trainee") {
         if (!secure) return json({ error: "not-configured" }, 501);
-        const { name, batch, id } = await request.json();
+        const { name, batch, id } = (await request.json().catch(() => null)) || {};
         if (!name || !batch) return json({ error: "Name and batch are required" }, 400);
         const { newId, rawId, legacyId } = candidateIds(name, batch);
         if (portalOnly(env)) {
@@ -700,7 +700,7 @@ export default {
         // Single sign-on is on, but this Worker has no PORTAL_SSO_SECRET, so no ticket can be checked and nobody
         // can be signed in. Say which setting is missing rather than letting it read as an expired link.
         if (!portalSecret(env)) return json({ error: "This program isn't connected to the LSH Training Portal yet. Please tell your administrator: PORTAL_SSO_SECRET needs to be set on this program's Worker, to the same value as the Portal's.", code: "portal-secret-missing" }, 503);
-        const { ticket } = await request.json().catch(() => ({}));
+        const { ticket } = (await request.json().catch(() => null)) || {};
         const why = {};
         const who = await readPortalTicket(env, ticket, why);
         if (!who) return json({ error: why.r === "signature"

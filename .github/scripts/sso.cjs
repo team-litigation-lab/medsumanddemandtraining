@@ -201,6 +201,13 @@ async function ticketFor(payloadObj, secret) {
       if (typeof interval !== 'function') f('the renewal should run on a timer');
     }
 
+    // a sign-in call with no body, or a body that isn't an object, is a plain 4xx, not a Worker exception (with its stack trace)
+    for (const p of ['/api/auth/admin', '/api/auth/trainee', '/api/auth/portal']) for (const raw of ['', 'null', '{oops']) {
+        const res = await worker.fetch(new Request('http://x' + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: raw }), makeEnv({ PORTAL_SSO_SECRET: SECRET }), { waitUntil() { } });
+        const text = await res.text();
+        if (res.status >= 500 || /Unhandled|stack|at /.test(text)) fail(`${p} with the body ${JSON.stringify(raw)} should be refused plainly, got ${res.status} ${text.slice(0, 120)}`);
+    }
+
     if (failures.length) { console.log(`\n${failures.length} failure(s):`); failures.forEach((f, i) => console.log(`${i + 1}. ${f}`)); process.exit(1); }
     console.log('Single sign-on: the Portal is the only way a trainee gets in, a typed name + batch is refused, a missing PORTAL_SSO_SECRET says so, and a trainer signed in on the Portal gets in with no second password, once per ticket.');
 })().catch(e => { console.error(e); process.exit(1); });
