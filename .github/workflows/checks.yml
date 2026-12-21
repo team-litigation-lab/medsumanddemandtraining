@@ -83,6 +83,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/lab-attempts.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: LSH CaseWorks opens the trainee's own case, and the frame's New tab keeps it
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/tool-frame.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 🏅 Scorecards take in every new trainee and every new batch by themselves (each approved trainee once, in their batch, while the page is open, past a missing record); 🏅 My Scorecard
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

@@ -210,6 +210,8 @@ window.openTool = function(id, mode, extra){
   if(!t.live){ toast(`${t.icon} ${t.name} is coming soon. For now, log this step as a Task in LSH CaseWorks.`); return; }
   let href = toolHref(t);
   if(extra) href += (href.includes("?") ? "&" : "?") + extra;
+  // the frame's own New tab button: the page the frame has open (the trainee's case, ?mock=MC-xx), not the tool's front page
+  else if(mode==="tab" && frames[id] && frames[id].dataset.src) href = frames[id].dataset.src;
   if(mode==="tab"){ window.open(href, "_blank", "noopener"); return; }
   if(mode!=="frame" && popBeside(href, id)){ if(frameShell && !frameShell.hidden) closeToolFrame(); return; }
   ensureShell();
