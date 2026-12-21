@@ -9848,6 +9848,9 @@ async function runRubricEvaluation(exerciseLabel, exerciseContext, submissionTex
     refundLastLabAttempt();
     const err = new Error(quality.msg); err.invalidInput = true; throw err;
   }
+  // the attempt this submission just spent (useLabAttempt): given back if the AI never answers (a rate limit, no connection),
+  // so a review that didn't happen costs no attempt
+  const spent = state.lastLabAttempt && Date.now() - (state.lastLabAttempt.at||0) <= 15000 ? state.lastLabAttempt : null;
   state.lastLabAttempt = null;
   criteriaNotes = (criteriaNotes||"") + " FEEDBACK STYLE: frame every gap as 'not yet' or 'not this way — here is the better way', never as a flat 'no' or a verdict on the person; each blindspot must point to a concrete next step.";
   const prompt = `You are an automated competency evaluator grading a trainee Demand Specialist's (personal-injury medsum and demand work) submission for a legal-industry Medsum & Demand training program. Grade rigorously and realistically — a submission that is merely present or generic should score low; do not award high marks simply because something was submitted. Vary scores genuinely based on submission quality; do not default to the same score every time.
@@ -9881,7 +9884,9 @@ Return ONLY a JSON object with this exact shape, no other text:
   "blindspots": ["...", "..."],
   "growthSuggestions": ["...", "..."]
 }`;
-  const raw = await callAIJson(prompt, 900, undefined, "grading");
+  let raw;
+  try{ raw = await callAIJson(prompt, 900, undefined, "grading"); }
+  catch(e){ if(spent){ state.lastLabAttempt = Object.assign({}, spent, {at: Date.now()}); refundLastLabAttempt(); } throw e; }
   const accuracyScore = Math.max(0, Math.min(35, Math.round(raw.accuracyScore||0)));
   const presenceScore = Math.max(0, Math.min(30, Math.round(raw.presenceScore||0)));
   const riskScore = Math.max(0, Math.min(20, Math.round(raw.riskScore||0)));
