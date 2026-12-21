@@ -34,6 +34,8 @@ jobs:
         run: node .github/scripts/sso.cjs
       - name: The certificate's name takes the middle name and suffix from the full registered name, matching names as whole words (index.html formatCertName)
         run: node .github/scripts/cert-name.cjs
+      - name: Training tools open signed in (every tool link carries a short-lived Portal ticket, as in Case Management Training)
+        run: node .github/scripts/tool-links.cjs
       - name: Practice Lab case files match their generator
         run: node .github/scripts/md-cases.mjs --check
       - name: Case documents and handouts exist, document references resolve
