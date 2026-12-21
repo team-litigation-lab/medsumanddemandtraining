@@ -58,6 +58,14 @@ const IGNORE = /Failed to load resource|ERR_|net::|favicon/;
             // 🧭 the Orientation deck (shared with trainees on Day 1, and the Blueprint PDF) describes this five-day course,
             // not the EA/PA course the engine came from
             orientSlides().forEach(s => { const t = `${s.h || ''} ${s.body || ''}`, m = t.match(/Ten days|10[- ]days?\b|Day 10\b|Executive &amp; Personal Assistant|Elias|Thorne/); if (m) errs.push(`Orientation slide "${s.k}": still says "${m[0]}"`); });
+            // the last day's Knowledge Check, passed with an earlier day still open: the certificate count is out of this course's days
+            {
+                const keep = state.progress, last = DAYS[DAYS.length - 1];
+                Object.assign(state, { progress: { [last.id]: { done: true, score: 90 } }, lastScore: 90, lastCorrect: 9, lastTotal: 10, lastPassed: true });
+                const t = renderQuizNextStep(last, true) + renderQuizResult(last), m = t.match(/(\d+)\/(\d+) (so far|passed)/g) || [];
+                if (!m.length || m.some(x => !x.startsWith(`1/${DAYS.length} `))) errs.push(`Day ${last.id} Knowledge Check result: certificate count reads ${JSON.stringify(m)}, not 1/${DAYS.length}`);
+                state.progress = keep;
+            }
             for (const t of ['audit', 'activities', 'fbstyle']) {   // admin tabs (state.isAdmin is on)
                 try { goto('admin'); setAdminTab(t); await sleep(400); render(); } catch (e) { errs.push(`admin tab ${t}: ${e.message}`); }
             }
