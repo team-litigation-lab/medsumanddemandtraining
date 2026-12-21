@@ -55,6 +55,9 @@ const IGNORE = /Failed to load resource|ERR_|net::|favicon/;
             for (const v of ['dashboard', 'practice', 'casedocs', 'workspace', 'clientprofile', 'handouts', 'tasks', 'crisisroleplay', 'notes', 'activities', 'tools', 'calls', 'orientation', 'facilitatorguide', 'admin']) {
                 try { goto(v); await sleep(60); } catch (e) { errs.push(`page ${v}: ${e.message}`); }
             }
+            // 🧭 the Orientation deck (shared with trainees on Day 1, and the Blueprint PDF) describes this five-day course,
+            // not the EA/PA course the engine came from
+            orientSlides().forEach(s => { const t = `${s.h || ''} ${s.body || ''}`, m = t.match(/Ten days|10[- ]days?\b|Day 10\b|Executive &amp; Personal Assistant|Elias|Thorne/); if (m) errs.push(`Orientation slide "${s.k}": still says "${m[0]}"`); });
             for (const t of ['audit', 'activities', 'fbstyle']) {   // admin tabs (state.isAdmin is on)
                 try { goto('admin'); setAdminTab(t); await sleep(400); render(); } catch (e) { errs.push(`admin tab ${t}: ${e.message}`); }
             }

@@ -187,7 +187,7 @@ window.LSH_BLUEPRINT = {
   }
 };
 
-/* The Handouts card describes this course: the shared engine
+/* The Handouts card and the Orientation deck describe this course: the shared engine
    still carries the EA/PA course's opening ("Ten days … Executive & Personal Assistant", a 10-day roadmap). Done here,
    not in index.html, so a rebuild of the page keeps it. */
 (function () {
@@ -206,8 +206,11 @@ window.LSH_BLUEPRINT = {
     window[name] = function () { const r = f.apply(this, arguments); return each(r); };
     window[name].__lbpFix = true;
   };
+  // the Orientation deck a trainer shares on Day 1 (and the Blueprint PDF made from it) opens with the same words
+  const fixSlides = (slides) => Array.isArray(slides) ? slides.map((x) => x && typeof x === 'object' ? Object.assign({}, x, { h: x.h == null ? x.h : fix(x.h), body: x.body == null ? x.body : fix(x.body) }) : x) : slides;
   function apply() {
     wrap('renderHandouts', fix);
+    wrap('orientSlides', fixSlides);
   }
   apply();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else setTimeout(apply, 0);
