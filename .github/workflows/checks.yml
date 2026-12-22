@@ -101,6 +101,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/lab-attempts.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🤖 No AI key on the Worker - an AI action says so at once instead of retrying for 20 seconds
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/ai-no-key.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: LSH CaseWorks opens the trainee's own case, and the frame's New tab keeps it
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
