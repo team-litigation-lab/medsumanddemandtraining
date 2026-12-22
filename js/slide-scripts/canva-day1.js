@@ -1,4 +1,4 @@
-/* Day 1 — spoken scripts for the Canva deck pages ("Day 1: Medical Summary / Chronology Overview"), one per page (see js/md-canva.js).
+/* Day 1 — spoken scripts for the Canva deck pages ("Day 1: Medsum & Demand Foundations"), one per page (see js/md-canva.js).
    say: one paragraph to read aloud · ask: an optional question for the room ("" when the page doesn't need one). */
 window.CANVA_SCRIPTS = Object.assign(window.CANVA_SCRIPTS || {}, {
  "1:1": {

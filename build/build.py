@@ -51,7 +51,7 @@ def rep_re(pattern, new, min_count=1):
 
 
 # The Canva training deck behind each day (the trainer's SOP shows it for the day).
-DECKS = ["", "Medsum and Demand Training", "Medical Chronology // Medical Summary", "Bills Itemization",
+DECKS = ["", "Medsum & Demand Foundations", "Medical Chronology // Medical Summary", "Bills Itemization",
          "Demand Overview", "Demand Packet and Responses"]
 
 # ---------- 1. wording: CM -> Medsum & Demand (before the course content goes in, so it isn't touched) ----------
