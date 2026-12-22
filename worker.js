@@ -6,7 +6,8 @@
  * use one KV namespace without their trainee/progress records colliding.
  *
  * Secrets (set once with `wrangler secret put <NAME>`):
- *   GEMINI_API_KEY     — the reviewer behind every AI feature (Google Gemini). Required.
+ *   ANTHROPIC_API_KEY  — Claude answers every AI feature first (worker-claude.js; ANTHROPIC_MODEL picks the model).
+ *   GEMINI_API_KEY     — Google Gemini: answers when Claude isn't set up or didn't answer. One of the two is required.
  *   GEMINI_MODEL       — optional, default "gemini-3.8-flash" (falls back to gemini-3.5-flash-lite)
 
  *   MASTER_ADMIN_PASSWORD — admin sign-in (the LSH Training Portal's master admin password: one password on every platform). Setting this switches the portal
@@ -22,6 +23,7 @@
  * before you've configured it (the Admin screen shows a warning).
  */
 import WS_KEY from "./build/workspace/answer_key.json" with { type: "json" };
+import { viaClaude, claudeOn, claudeModel } from "./worker-claude.js";   // 🤖 Claude answers first when ANTHROPIC_API_KEY is set (as in Case Management Training)
 
 /* ---------- KV with the "md:" namespace prefix ---------- */
 const KV_PREFIX = "md:";
@@ -337,6 +339,8 @@ export class GeminiRelay {
 // and draws from the Portal's one master key pool and one shared budget (module "medsum") with the other programs, the CMS and the
 // Portal's simulators. Without the secret this Worker still uses its own GEMINI_API_KEY pool, as before.
 const gatewayOn = (env) => !!String((env && env.AI_GATEWAY_SECRET) || "").trim();
+// Any AI at all: Claude (ANTHROPIC_API_KEY), the Portal's gateway or Gemini
+const aiOn = (env) => claudeOn(env) || gatewayOn(env) || !!(env && env.GEMINI_API_KEY);
 async function viaGateway(env, req, user) {
   const toText = (c) => typeof c === "string" ? c : (Array.isArray(c) ? c.map((p) => p && p.text ? p.text : "").join("\n") : "");
   const messages = (req.messages || []).map((m) => ({ role: m.role === "assistant" ? "model" : "user", text: toText(m.content) }));
@@ -355,7 +359,9 @@ async function viaGateway(env, req, user) {
 
 async function callGemini(env, rawBody, user) {
   let req; try { req = JSON.parse(rawBody); } catch (e) { return json({ error: "Invalid request" }, 400); }
+  { const c = await viaClaude(env, req, user, !gatewayOn(env) && !env.GEMINI_API_KEY); if (c) return c; }   // 🤖 Claude first (worker-claude.js); null: the gateway, then Gemini
   if (gatewayOn(env)) return await viaGateway(env, req, user);
+  if (!env.GEMINI_API_KEY) return json({ error: { message: "Claude didn't answer, and there is no GEMINI_API_KEY to fall back on." } }, 502);
   const toText = (c) => typeof c === "string" ? c : (Array.isArray(c) ? c.map((p) => p && p.text ? p.text : "").join("\n") : "");
   const contents = (req.messages || []).map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: toText(m.content) }] }));
   const payload = {
@@ -526,7 +532,7 @@ async function workspaceApi(env, kv, tok, path, body, secure) {
         await kv.put(`workspace:${id}`, JSON.stringify(rec));
         if (!isAdmin && runs >= WS_REVIEWS_PER_DAY) note = `Submitted. You've had ${WS_REVIEWS_PER_DAY} AI pre-reviews for Day ${day}, so your trainer will review this one.`;
       }
-      if (!env.GEMINI_API_KEY) note = "Submitted. (No AI key on this Worker, so there's no pre-review; your trainer will review it.)";
+      if (!aiOn(env)) note = "Submitted. (No AI key on this Worker, so there's no pre-review; your trainer will review it.)";
       if (note) return json({ ws: rec, review: null, note });
       let review;
       try { review = await wsReview(env, kv, id, day); }
@@ -632,7 +638,7 @@ export default {
         const html = await page.text();
         const m = html.match(/APP_BUILD = "([^"]+)"/);
         const deployment = (env.CF_VERSION_METADATA && env.CF_VERSION_METADATA.id) || "unknown";
-        return new Response(`Portal build deployed: ${m ? m[1] : "unknown (old index.html — no build tag)"}\nDeployment: ${deployment}\nWorker: secure-mode worker.js\nSecure mode: ${adminPass(env) ? "ON" : "OFF"}\nAdmin password: ${adminPassStatus(env)}\nAI provider: ${env.GEMINI_API_KEY ? "Google Gemini (" + (env.GEMINI_MODEL || "gemini-3.8-flash") + ")" : "none — add GEMINI_API_KEY"}\n`, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
+        return new Response(`Portal build deployed: ${m ? m[1] : "unknown (old index.html — no build tag)"}\nDeployment: ${deployment}\nWorker: secure-mode worker.js\nSecure mode: ${adminPass(env) ? "ON" : "OFF"}\nAdmin password: ${adminPassStatus(env)}\nAI provider: ${[claudeOn(env) ? "Claude (" + claudeModel(env) + ")" : "", env.GEMINI_API_KEY ? "Google Gemini (" + (env.GEMINI_MODEL || "gemini-3.8-flash") + ")" : ""].filter(Boolean).join(", then ") || "none — add ANTHROPIC_API_KEY or GEMINI_API_KEY"}\n`, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
       }
       if (!path.startsWith("/api/")) {
         const res = (await docFromR2(env, request, path)) || (await env.ASSETS.fetch(request));
@@ -794,7 +800,7 @@ export default {
       /* ---------- AI proxy (signed-in users only, so strangers can't spend your credits) ---------- */
       // (the path keeps its old name so pages already open in browsers keep working)
       if (path === "/api/claude" || path === "/api/ai") {
-        if (!env.GEMINI_API_KEY) return json({ error: "No AI key is configured on this Worker. Add GEMINI_API_KEY as a Secret in Cloudflare." }, 500);
+        if (!aiOn(env)) return json({ error: "No AI key is configured on this Worker. Add ANTHROPIC_API_KEY (Claude) or GEMINI_API_KEY as a Secret in Cloudflare." }, 500);
         return await callGemini(env, await request.text(), tok && tok.id);
       }
 
