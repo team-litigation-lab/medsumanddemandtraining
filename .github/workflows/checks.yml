@@ -44,6 +44,8 @@ jobs:
         run: node .github/scripts/md-cases.mjs --check
       - name: 🔒 The Practice Lab's answers need a course sign-in (Worker)
         run: node .github/scripts/lab-lock.cjs
+      - name: 🧪 Practice Lab work is each trainee's own, saved through the Worker (who may read and write which record)
+        run: node .github/scripts/lab-sync.cjs
       - name: Case documents and handouts exist, document references resolve
         run: node .github/scripts/check-data.mjs
       - name: Documents served from R2 (ranges, 304s, static assets as the fallback)
@@ -71,6 +73,10 @@ jobs:
           node .github/scripts/server.mjs 8787 > "$RUNNER_TEMP/server.log" 2>&1 &
           sleep 2
           node .github/scripts/smoke.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🔐 Arriving from the Portal lands on the dashboard (a new trainee, and a returning one with "Resume where you left off")
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/portal-landing.cjs
       - name: Skill Builder answers are kept (after leaving the tool and after a reload)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
@@ -99,6 +105,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/lab-attempts.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🤖 No AI key on the Worker - an AI action says so at once instead of retrying for 20 seconds
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/ai-no-key.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: LSH CaseWorks opens the trainee's own case, and the frame's New tab keeps it
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
@@ -107,6 +117,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/lab-lock.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🧪 Practice Lab work follows the trainee (not the computer), and the trainer sees every trainee's (its own secure-mode server on 8788)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/lab-sync.cjs 8788
       - name: 🏅 Scorecards take in every new trainee and every new batch by themselves (each approved trainee once, in their batch, while the page is open, past a missing record); 🏅 My Scorecard
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

@@ -135,14 +135,43 @@ const FOLDER = Object.fromEntries(C.FOLDERS);
 
 /* ---------- state: this trainee's record ---------- */
 const KEY = 'lsh-md-practice-v1-holloway';
-let P = null;
-try { P = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-if (!P || typeof P !== 'object') P = {rev: 0, days: {}, work: {}};
+/* 🔑 Who is signed in to the course on this device, read from the course's own session (index.html keeps a trainee's token
+   in lsh_auth_token and a trainer's in lsh_admin_token; a trainer's counts first, as on the course). On the training site the
+   lab's work is saved through the course's Worker, one record per trainee per case file (lab:<case>:<trainee id>), and a
+   trainer reads every trainee's; this browser keeps a copy only as a cache, kept apart for each person signed in, so the
+   next trainee on the same computer never sees it. On the LSH Training Portal or a local copy (no course session) it is
+   this browser's alone, as before. */
+const SLUG = (location.pathname.match(/\/practice-lab\/c\/([a-z0-9-]+)\//) || [])[1] || 'holloway';
+const ME = (() => {
+  if (!/^\/practice-lab\//.test(location.pathname)) return null;
+  const RX = /^[at]\.[^.]+\.\d{12,14}\.[A-Za-z0-9_-]{20,}$/;
+  const read = (k) => { for (const get of [() => localStorage, () => sessionStorage]) { try { const v = get().getItem(k); if (v && RX.test(v) && Number(v.split('.')[2]) > Date.now() && v[0] === (k === 'lsh_admin_token' ? 'a' : 't')) return v; } catch (e) {} } return ''; };
+  const from = read('lsh_admin_token') ? 'lsh_admin_token' : read('lsh_auth_token') ? 'lsh_auth_token' : '';
+  if (!from) return null;
+  const tok = read(from); let id = ''; try { id = decodeURIComponent(tok.split('.')[1]); } catch (e) {}
+  // (the course renews its token while a page of it is open: each request reads the current one)
+  return id ? {role: tok[0], id, tok: () => read(from) || tok} : null;
+})();
+const LKEY = ME ? `${KEY}:${ME.role}:${ME.id}` : KEY, LABK = ME ? `lab:${SLUG}:${ME.id}` : '', REVK = id => `labrev:${SLUG}:${id}`;
+const readLocal = k => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
+async function siteApi(op, body, leaving) {
+  const text = JSON.stringify(body);
+  // (leaving the page: keepalive lets the save finish after the page is gone; the browser takes up to 64 KB that way)
+  const r = await fetch('/api/storage/' + op, {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + ME.tok()}, body: text, keepalive: !!leaving && text.length < 60000});
+  if (!r.ok) throw new Error('storage ' + op + ': ' + r.status);
+  return r.json();
+}
+let P = readLocal(LKEY);
+if (!P) P = {rev: 0, days: {}, work: {}};
 P.days ||= {}; P.work ||= {};
 const dp = n => { const x = (P.days[n] ||= {}); x.act ||= {}; x.aig ||= {}; return x; };
 const W = () => { const w = P.work; w.files ||= {}; w.audit ||= []; w.chrono ||= []; w.medsum ||= []; w.items ||= {lines: {}, liens: {}}; w.items.lines ||= {}; w.items.liens ||= {}; w.demand ||= ''; w.exhibits ||= {}; w.reply ||= []; return w; };
 let syncT = null;
-const save = () => { P.rev = (P.rev || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} clearTimeout(syncT); syncT = setTimeout(sync, 1200); };
+// (on the training site every request counts toward the account's Cloudflare limits: the Worker gets the work 5 s after the
+// last change, or at once when the trainee leaves the page or switches tabs)
+const save = () => { P.rev = (P.rev || 0) + 1; try { localStorage.setItem(LKEY, JSON.stringify(P)); } catch (e) {} clearTimeout(syncT); syncT = setTimeout(sync, ME ? 5000 : 1200); };
+const flush = () => { if (syncT && ME?.role === 't') { clearTimeout(syncT); syncT = null; sync(true); } };
+addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 let quietT = null; const saveQuiet = () => { clearTimeout(quietT); quietT = setTimeout(save, 600); };
 
 /* ---------- grading systems (the EA/PA and CM model: each system averages, the overall averages the systems) ---------- */
@@ -175,16 +204,53 @@ function systems(S, R) {
 const resChip = r => `<span class="res ${r === 'Ready' ? 'ok' : r === 'Below standard' ? 'mid' : 'no'}">${esc(r)}</span>`;
 
 /* ---------- runtime: identity, shared scorecards, AI grading ---------- */
-const RT = {user: null, db: null, uid: null, trainer: false, rows: [], names: {}, rev: {}, myRev: null};
+const RT = {user: null, db: null, uid: null, trainer: ME?.role === 'a', rows: [], names: {}, rev: {}, myRev: null};
 let chain = Promise.resolve();
-function sync() {
-  if (!RT.db || !RT.uid) return;
+function sync(leaving) {
+  syncT = null;
+  const site = ME?.role === 't';
+  if (!site && (!RT.db || !RT.uid)) return;
   const s = systems(P);
   const body = {rev: P.rev, state: JSON.parse(JSON.stringify(P)), summary: {...s, days: D.map(d => avg(d.activities.map(a => P.days[d.day]?.act?.[a.id]?.score).filter(fin)))}, updatedAt: new Date().toISOString()};
-  chain = chain.then(() => RT.db.doc('scorecards/' + RT.uid).set(body)).catch(() => {});
+  if (site && leaving) { siteApi('set', {key: LABK, value: JSON.stringify(body)}, true).catch(() => {}); return; }   // (the page may be gone before a queued save runs)
+  chain = chain.then(() => site ? siteApi('set', {key: LABK, value: JSON.stringify(body)}) : RT.db.doc('scorecards/' + RT.uid).set(body)).catch(() => {});
+}
+const pj = v => { try { return JSON.parse(v || 'null'); } catch (e) { return null; } };
+// a trainee: their record from the Worker (it follows them to any computer); the newer of it and this browser's copy wins
+async function siteBoot() {
+  RT.uid = ME.id;
+  const got = (await siteApi('get-many', {keys: [LABK, REVK(ME.id)]})).values || {};
+  const r = pj(got[LABK]);
+  RT.myRev = pj(got[REVK(ME.id)]);
+  // Work saved in this browser before the lab saved per trainee (one copy for everyone on the computer): it goes, once, to
+  // the first trainee who opens this case's lab here with nothing saved yet, almost always the person who did the work.
+  // Then it is put aside, so no second person on this computer inherits it.
+  const old = readLocal(KEY);
+  if (old) {
+    if (!r && !P.rev && old.rev) { P = old; P.days ||= {}; P.work ||= {}; try { localStorage.setItem(LKEY, JSON.stringify(P)); } catch (e) {} }
+    try { localStorage.setItem(KEY + ':before-sign-in', JSON.stringify(old)); localStorage.removeItem(KEY); } catch (e) {}
+  }
+  if (r?.state && (r.rev || 0) > (P.rev || 0)) { P = JSON.parse(JSON.stringify(r.state)); P.days ||= {}; P.work ||= {}; try { localStorage.setItem(LKEY, JSON.stringify(P)); } catch (e) {} }
+  else if (P.rev > (r?.rev || 0)) sync();
+}
+// a trainer: every trainee's lab record for this case file, their trainer reviews and their names, from the Worker
+async function loadTrainees() {
+  const pre = `lab:${SLUG}:`, ids = ((await siteApi('list', {prefix: pre})).keys || []).map(k => k.slice(pre.length)).filter(Boolean);
+  const want = ids.flatMap(id => [pre + id, REVK(id), 'trainee:' + id]), got = {};
+  for (let i = 0; i < want.length; i += 99) Object.assign(got, (await siteApi('get-many', {keys: want.slice(i, i + 99)})).values || {});
+  RT.rows = ids.map(id => ({...(pj(got[pre + id]) || {}), id}));
+  RT.rev = {}; ids.forEach(id => { const v = pj(got[REVK(id)]); if (v) RT.rev[id] = v; });
+  ids.forEach(id => { const t = pj(got['trainee:' + id]); RT.names[id] = String(t?.fullName || t?.name || id); });
+  RT.loaded = Date.now();
 }
 async function boot() {
   const cl = window.claude;
+  if (ME) {
+    RT.trainer = ME.role === 'a';
+    try { if (RT.trainer) await loadTrainees(); else await siteBoot(); } catch (e) {}
+    if (NEXT_SET && location.hash === '#' + NEXT_SET) { NEXT_SET = nextHash(); history.replaceState(null, '', '#' + NEXT_SET); }
+    route(); return;
+  }
   if (!cl?.use) return;
   try {
     RT.user = await cl.use('user');
@@ -797,12 +863,14 @@ function adminShell(h, inner) {
 const admHead = (title, subtitle, pills, tb) => `<div class="adm-hd"><div><div class="ey">Legal Support Help · Med Sum &amp; Demand Practice Lab</div><h2>${title}</h2><div class="sb">${subtitle}</div></div><div class="pills">${pills}</div>${tb ? `<div class="tb">${tb}</div>` : ''}</div>`;
 const admCard = (title, small, body) => `<div class="adm-card"><div class="h">${title}<small>${small}</small></div><div class="b">${body}</div></div>`;
 const LEGEND = `<div class="legend"><span class="chip t-g">85%+</span><span class="chip t-a">70–84%</span><span class="chip t-r">Under 70%</span><span>The overall is the average of the grading systems that have a score, so each counts the same.</span></div>`;
-const trainersOnly = `<p style="margin:0">Trainers see every trainee here. Open the Practice Lab with Editor access to see the sheet. Your own scores are on <a href="#scorecards">🏅 My Scorecard</a>.</p>`;
+const trainersOnly = `<p style="margin:0">Trainers see every trainee here: open the Practice Lab from the course, signed in as a trainer. Your own scores are on <a href="#scorecards">🏅 My Scorecard</a>.</p>`;
 async function adminPage() {
   const h = location.hash.slice(1);
   if (h === 'admin-control') return adminControl(h);
   if (h === 'admin-rubric') return adminRubric(h);
   if (!RT.trainer) { app.innerHTML = adminShell(h, admHead('🏅 Scorecards', 'Every trainee, every grading system', '') + admCard('🏅 Scores', '', trainersOnly)); return; }
+  // (a trainer on the training site: the sheet is read again from the Worker when it is more than a minute old)
+  if (ME && Date.now() - (RT.loaded || 0) > 60000) { try { await loadTrainees(); } catch (e) {} if (location.hash.slice(1) !== h) return; }
   const rows = scoredRows(), ids = rows.map(r => r.id).filter(id => !(id in RT.names));
   if (ids.length && RT.user?.profiles) { try { const ps = await RT.user.profiles(ids); ids.forEach(id => RT.names[id] = ps[id]?.name || ''); } catch (e) {} }
   if (location.hash.slice(1) !== h) return;
@@ -835,7 +903,9 @@ function adminSheet(h, rows) {
   $('csv').onclick = async () => {
     const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const lines = [['Trainee', ...SYS.map(x => x[1]), 'Overall', 'Activities done', 'Result', 'Updated'].map(q).join(',')].concat(rows.map(r => [trName(r), ...SYS.map(([k]) => r.sys[k] ?? ''), r.sys.overall ?? '', r.sys.done, r.sys.result, r.updatedAt || ''].map(q).join(',')));
-    try { const dl = await window.claude?.use?.('downloads'); if (!dl) throw 0; await dl.save({filename: 'medsum-demand-scorecards.csv', data: lines.join('\n')}); } catch (e) { $('csv').textContent = 'Download not available here'; }
+    // a plain file download (with a byte-order mark, so Excel reads the names' accents right)
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'}));
+    a.download = 'medsum-demand-scorecards.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   };
 }
 function adminRank(h, rows) {
@@ -854,7 +924,7 @@ function adminTrainee(h, r) {
     const cur = JSON.parse(JSON.stringify(RT.rev[r.id] || {days: {}})); cur.days ||= {};
     cur.days[day] = {score: v === '' ? null : Math.max(0, Math.min(100, Math.round(+v))), note, at: new Date().toISOString()};
     b.textContent = 'Saving…';
-    try { await RT.db.doc('reviews/' + r.id).set(cur); RT.rev[r.id] = cur; b.textContent = 'Saved'; } catch (e) { b.textContent = 'Not saved: try again'; }
+    try { if (ME) await siteApi('set', {key: REVK(r.id), value: JSON.stringify(cur)}); else await RT.db.doc('reviews/' + r.id).set(cur); RT.rev[r.id] = cur; b.textContent = 'Saved'; } catch (e) { b.textContent = 'Not saved: try again'; }
   });
 }
 

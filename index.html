@@ -2490,7 +2490,7 @@ body::before{opacity:.40;}
   :where(input,select,textarea){max-width:100%;}
 }
 </style>
-<script src="/js/portal-gate.js?v=2026.11.27-session"></script>
+<script src="/js/portal-gate.js?v=2026.12.22-landing"></script>
 <script src="/js/lsh-session.js?v=1"></script>   <!-- 🔓 signed in until 8 hours with no activity (before the page reads its tokens) -->
 </head>
 <body>
@@ -5310,7 +5310,7 @@ const ELIAS_VOICE_NOTE_AUDIO_SRC = ELIAS_VOICE_NOTE_AUDIO_DATAURI;
 const CLIENT_AVATAR_SRC = "";
 
 const state = {
-  view:"clientprofile",
+  view:"dashboard",
   dayId:null,
   toolId:null,
   quizAnswers:{},
@@ -5763,7 +5763,8 @@ async function callAIText(prompt, maxTokens, timeoutMs, feature){
   for(let attempt=0;;attempt++){
     try{ return await callAITextOnce(prompt, maxTokens, timeoutMs, feature); }
     catch(e){
-      const retryable = e && (e.status===429 || e.status===529 || e.status===503 || e.status===502 || (e.status===500 && !/not configured|api key|x-api-key/i.test(e.message||"")));
+      // (no retry when the Worker has no AI key: "No AI key is configured on this Worker…" doesn't change in 20 seconds)
+      const retryable = e && (e.status===429 || e.status===529 || e.status===503 || e.status===502 || (e.status===500 && !/not configured|no ai key|api[ _]key|x-api-key/i.test(e.message||"")));
       if(!retryable || attempt>=waits.length) throw e;
       await new Promise(r=>setTimeout(r, waits[attempt] + Math.random()*800));
     }
@@ -8229,9 +8230,9 @@ async function submitLoginInner(){
   await syncToLedger(true);
   const status = await getApprovalStatus(state.traineeId);
   if(status==="approved"){
-    state.view = "clientprofile";
+    state.view = "dashboard";
     startApprovalPolling(state.traineeId);
-    if(state.lastView && RESUMABLE_VIEWS.includes(state.lastView.view) && state.lastView.view!=="clientprofile"){ const lv = state.lastView; resumeWhereLeftOff(lv); toast("Welcome back — picking up where you left off."); return; }
+    if(state.lastView && RESUMABLE_VIEWS.includes(state.lastView.view) && state.lastView.view!=="dashboard"){ const lv = state.lastView; resumeWhereLeftOff(lv); toast("Welcome back — picking up where you left off."); return; }
   }else if(status==="rejected"){
     state.view = "registrationDenied";
   }else{
@@ -8273,7 +8274,7 @@ async function recheckApproval(){
   btn.disabled = true; btn.textContent = "Checking…";
   const status = await getApprovalStatus(state.traineeId);
   if(status==="approved"){
-    state.view = "clientprofile";
+    state.view = "dashboard";
     startApprovalPolling(state.traineeId);
     render();
   }else if(status==="rejected"){
@@ -8432,7 +8433,7 @@ async function liveTick(){
       const status = await getApprovalStatus(state.traineeId);
       if(status==="approved"){
         startApprovalPolling(state.traineeId);
-        state.view = "clientprofile"; render();
+        state.view = "dashboard"; render();
         toast("🎉 You're approved — welcome to the program!");
         state.feedbackLoadedAt = 0;
       }else if(status==="rejected" && state.view!=="registrationDenied"){ state.view = "registrationDenied"; render(); }
@@ -8589,7 +8590,7 @@ window.applyUpdate = applyUpdate;
       // A page address in the URL (a duplicated tab, or ⧉ "open in new tab") wins over the bookmark.
       restoreBootRouteHash();
       if(parseRouteHash()){ state.resumePending = true; setTimeout(()=>{ state.resumePending = false; if(!openRouteFromHash()) resumeWhereLeftOff(state.lastView); state.routeReady = true; syncRouteHash(); fillNavBack(); }, 0); }
-      else if(state.lastView && RESUMABLE_VIEWS.includes(state.lastView.view) && state.lastView.view!=="clientprofile"){ const lv = state.lastView; state.resumePending = true; setTimeout(()=>{ resumeWhereLeftOff(lv); state.routeReady = true; syncRouteHash(); fillNavBack(); }, 0); }
+      else if(state.lastView && RESUMABLE_VIEWS.includes(state.lastView.view) && state.lastView.view!=="dashboard"){ const lv = state.lastView; state.resumePending = true; setTimeout(()=>{ resumeWhereLeftOff(lv); state.routeReady = true; syncRouteHash(); fillNavBack(); }, 0); }
       try{
         const rec = await sharedGet("trainee:"+state.traineeId);
         if(rec) state.assignedRoleplay = rec.assignedRoleplay || null;
@@ -9762,7 +9763,7 @@ function friendlyAiError(e){
   if(/quota|RESOURCE_EXHAUSTED|free tier/i.test(m)) return "AI generation limit reached. Try again in a minute.";
   if(/401|sign-in required|unauthor/i.test(m)) return (state.isAdmin || state.view==="admin") ? "Your admin sign-in has expired or was made before secure mode was switched on. Click 🛡 Admin → Sign out, then sign in again with the admin password and retry." : "Your session needs refreshing — sign out and back in, then try again.";
   if(/403|not allowed/i.test(m)) return "The server refused this request for your account type. Sign out and back in, then try again.";
-  if(/GEMINI_API_KEY|not configured|No AI key/i.test(m)) return "No AI key is set on the server — add GEMINI_API_KEY (free, from Google AI Studio) as a Secret in Cloudflare (Workers & Pages → medsumanddemandtraining → Settings → Variables and Secrets).";
+  if(/GEMINI_API_KEY|not configured|No AI key/i.test(m)) return "No AI key is set on the server — add ANTHROPIC_API_KEY (Claude) or GEMINI_API_KEY (free, from Google AI Studio) as a Secret in Cloudflare (Workers & Pages → medsumanddemandtraining → Settings → Variables and Secrets).";
   if(/credit|billing|balance/i.test(m)) return "The Gemini account has hit its quota or billing limit — check Google AI Studio, then retry.";
   if(/429|rate limit/i.test(m)) return "AI generation limit reached. Try again in a minute.";
   if(/overloaded|529|503/i.test(m)) return "The AI service is busy right now. Try again in a minute.";

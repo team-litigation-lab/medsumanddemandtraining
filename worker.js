@@ -224,10 +224,16 @@ const OWN = (id) => [`trainee:${id}`, `progress:${id}`, `feedback:${id}`, `focus
 const FIRST_WRITE_FIELDS = ["name", "firstName", "lastName", "batch"];
 const PROTECTED_TRAINEE_FIELDS = ["name", "firstName", "lastName", "batch", "fullName", "portalUid", "batchFrom", "batchMovedAt", "approved", "rejected", "archived", "labAttemptsResetAt", "certTrainer", "aiReview", "flaggedInvalidInput", "assignedRoleplay", "registeredAt"];
 
+// 🧪 The Practice Lab's work (practice-lab/index.html): lab:<case>:<id> is a trainee's own record for one case file (theirs to
+// read and write), labrev:<case>:<id> their trainer's review of it (theirs to read, a trainer's to write). The trainee id is
+// the key's last part, so listAll leaves a blocked trainee's out like every other record of theirs.
+const LAB_KEY = /^(lab|labrev):[a-z0-9-]{1,40}:([^:]+)$/;
+const labOwner = (key) => { const m = LAB_KEY.exec(key); return m ? m[2] : null; };
+
 function canRead(tok, key) {
   if (tok.role === "a") return true;
   // (scfb:<id>: a trainer's 💬 feedback on each graded piece of their Scorecard, js/lsh-scorecard.js: theirs to read, a trainer's to write)
-  return OWN(tok.id).includes(key) || key === `scfb:${tok.id}` || key.startsWith(`actup:${tok.id}:`) || PUBLIC_READ.some((re) => re.test(key));
+  return OWN(tok.id).includes(key) || key === `scfb:${tok.id}` || key.startsWith(`actup:${tok.id}:`) || labOwner(key) === tok.id || PUBLIC_READ.some((re) => re.test(key));
 }
 async function traineeWrite(env, tok, key, value) {
   const kv = kvOf(env);
@@ -290,6 +296,12 @@ async function traineeWrite(env, tok, key, value) {
   if (key.startsWith(`actup:${id}:`) && /^actup:.+:[a-z0-9]{1,40}$/.test(key)) {
     // A file a trainee attached to an activity answer (a data URL, about 4 MB at most).
     if (String(value).length > 6000000) return "File too large";
+    await kv.put(key, value); return null;
+  }
+  if (key.startsWith("lab:") && labOwner(key) === id) {
+    // the trainee's own Practice Lab record for one case file (never a trainer's review: labrev: stays a trainer's to write)
+    if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return "Invalid record";
+    if (String(value).length > 1000000) return "Too large";
     await kv.put(key, value); return null;
   }
   if (/^tfeedback:[a-z0-9]+$/.test(key) || /^cert:LSH-MD-\d{4}-[A-Z0-9]{6}$/.test(key)) {
