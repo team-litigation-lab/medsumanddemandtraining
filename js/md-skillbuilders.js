@@ -196,13 +196,21 @@ function paintShell(){
 // extra: an optional query string for this opening, e.g. "mock=MC-04" opens that CMS Training Library case.
 // 🪟 By default a tool opens in its own window beside the course (the right part of the screen), so the trainee works
 // side by side; mode "frame" opens it inside the portal instead, "tab" in a new tab. A blocked pop-up falls back to the frame.
+// A tool address that js/lsh-tool-links.js will sign (the same test it makes: a tool, and someone signed in here)
+function needsTicket(href){
+  if(!window.LSHToolLinks || !LSHToolLinks.isTool(href)) return false;
+  const trainee = !!state.traineeId && !state.isAdmin && !state.adminPreview && !!state.authToken;
+  const trainer = (!!state.isAdmin || !!state.adminPreview) && !!state.adminToken;
+  return trainee || trainer;
+}
 function popBeside(href, id){
   const sw = (window.screen && screen.availWidth) || 1440, sh = (window.screen && screen.availHeight) || 900, w = Math.max(720, Math.round(sw * 0.56));
   let win = null;
   // (opened blank first so the browser doesn't block it, then sent to the address with a fresh sign-in ticket: js/lsh-tool-links.js)
-  try{ win = window.open(window.LSHToolLinks ? "about:blank" : href, "md-tool-" + id, `popup=yes,width=${w},height=${sh},left=${Math.max(0, sw - w)},top=0,resizable=yes,scrollbars=yes`); }catch(e){}
+  const sign = needsTicket(href);
+  try{ win = window.open(sign ? "about:blank" : href, "md-tool-" + id, `popup=yes,width=${w},height=${sh},left=${Math.max(0, sw - w)},top=0,resizable=yes,scrollbars=yes`); }catch(e){}
   if(win){
-    if(window.LSHToolLinks) LSHToolLinks.ticketed(href).then(u=>u, ()=>href).then(u=>{ try{ win.location.replace(u); }catch(e){ win.location = u; } });
+    if(sign) LSHToolLinks.ticketed(href).then(u=>u, ()=>href).then(u=>{ try{ win.location.replace(u); }catch(e){ win.location = u; } });
     try{ win.focus(); }catch(e){} return true;
   }
   return false;
@@ -222,7 +230,8 @@ window.openTool = function(id, mode, extra){
     const f = document.createElement("iframe");
     f.dataset.src = href; f.title = t.name;
     // the tool opens signed in, with no log-in page: its address gets a fresh ticket (js/lsh-tool-links.js)
-    if(window.LSHToolLinks) LSHToolLinks.ticketed(href).then(u=>u, ()=>href).then(u=>{ if(f.dataset.src === href) f.src = u; }); else f.src = href;
+    // (only when a ticket is coming: anyone not signed in, or a non-tool address, gets the address at once, as before)
+    if(needsTicket(href)) LSHToolLinks.ticketed(href).then(u=>u, ()=>href).then(u=>{ if(f.dataset.src === href) f.src = u; }); else f.src = href;
     // microphone: the Call Sim listens when trainees answer by voice
     f.setAttribute("allow", "microphone; autoplay; clipboard-read; clipboard-write; fullscreen");
     f.setAttribute("referrerpolicy", "no-referrer-when-downgrade");
