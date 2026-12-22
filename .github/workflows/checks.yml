@@ -42,10 +42,14 @@ jobs:
         run: node .github/scripts/tool-links.cjs
       - name: Practice Lab case files match their generator
         run: node .github/scripts/md-cases.mjs --check
+      - name: 🔢 Practice Lab amounts typed with their unit ("$1,250.00", "43 days", "45%") are read as their number (practice-lab/grading.js)
+        run: node .github/scripts/lab-numbers.cjs
       - name: 🔒 The Practice Lab's answers need a course sign-in (Worker)
         run: node .github/scripts/lab-lock.cjs
       - name: 🧪 Practice Lab work is each trainee's own, saved through the Worker (who may read and write which record)
         run: node .github/scripts/lab-sync.cjs
+      - name: 🛡 A trainee can't write what is a trainer's (a review sent or drafted by a trainer, trainee feedback's status, an issued certificate)
+        run: node .github/scripts/trainer-records.cjs
       - name: Case documents and handouts exist, document references resolve
         run: node .github/scripts/check-data.mjs
       - name: Documents served from R2 (ranges, 304s, static assets as the fallback)
