@@ -316,12 +316,17 @@ async function traineeWrite(env, tok, key, value) {
     if (existing) return "Already submitted";
     if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return "Invalid record";
     incoming.status = "new";
+    // under the trainee's own id (or none, sent anonymously): never another trainee's name on it
+    if (incoming.anonymous) { incoming.traineeId = null; incoming.name = "Anonymous"; incoming.batch = ""; }
+    else incoming.traineeId = id;
     await kv.put(key, JSON.stringify(incoming)); return null;
   }
   if (/^cert:LSH-MD-\d{4}-[A-Z0-9]{6}$/.test(key)) {
     // A certificate's record is written when it is first issued; after that only a trainer may change it
     // (a trainee downloading it again keeps the first record).
     if (existing) return "Already issued";
+    // a trainee issues only their own certificate
+    if (!incoming || typeof incoming !== "object" || incoming.traineeId !== id) return "Not allowed";
     await kv.put(key, value); return null;
   }
   return "Not allowed";

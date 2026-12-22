@@ -71,6 +71,13 @@ const sign = async (body) => {
   expect('a trainer sets the feedback\'s status', (await set(adminTok, 'tfeedback:abc123', { id: 'abc123', good: 'ok', status: 'actioned' })).status, 200);
   expect('the trainer\'s status is kept', (await get('tfeedback:abc123')).status, 'actioned');
   expect('a trainee\'s feedback that is not a record', (await set(tA, 'tfeedback:abc124', 'x')).status, 403);
+  // under their own id, never another trainee's (or no one's, sent anonymously)
+  await set(tA, 'tfeedback:abc125', { id: 'abc125', traineeId: 'someone-else--b100926', name: 'Someone Else', status: 'new' });
+  expect('feedback in another trainee\'s name is stored under the sender', (await get('tfeedback:abc125')).traineeId, A);
+  await set(tA, 'tfeedback:abc126', { id: 'abc126', anonymous: true, traineeId: 'someone-else--b100926', name: 'Someone Else', status: 'new' });
+  const anon = await get('tfeedback:abc126');
+  expect('anonymous feedback carries no one\'s id', anon.traineeId, null);
+  expect('anonymous feedback carries no one\'s name', anon.name, 'Anonymous');
 
   // ---------- 3. cert:<id> ----------
   const CERT = 'cert:LSH-MD-2026-ABC123';
@@ -79,6 +86,7 @@ const sign = async (body) => {
   expect('the first certificate record is kept', (await get(CERT)).avg, 82);
   expect('a trainer changes an issued certificate', (await set(adminTok, CERT, { certId: 'LSH-MD-2026-ABC123', traineeId: A, avg: 90, eligible: true })).status, 200);
   expect('the trainer\'s change is kept', (await get(CERT)).avg, 90);
+  expect('a trainee issues a certificate in another trainee\'s name', (await set(tA, 'cert:LSH-MD-2026-ZZZ999', { certId: 'LSH-MD-2026-ZZZ999', traineeId: 'someone-else--b100926', avg: 99, eligible: true })).status, 403);
 
   if (failures.length) { console.error('trainer-records: FAILED\n  ' + failures.join('\n  ')); process.exit(1); }
   console.log('trainer-records: OK — feedback, trainee feedback and certificate records keep what only a trainer may write');
