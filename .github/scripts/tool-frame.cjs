@@ -27,6 +27,13 @@ const BASE = process.argv[2] || 'http://localhost:8787/';
     });
     if (r.err) failures.push(r.err);
     else {
+        // what the trainee sees: the frame has loaded their case (its page, not just its attribute)
+        let loaded = '';
+        for (let i = 0; i < 50 && !loaded; i++) {
+            loaded = (page.frames().find(f => f !== page.mainFrame() && /lshcasemanagementtraining-trainingcrm/.test(f.url())) || { url: () => '' }).url();
+            if (!loaded) await page.waitForTimeout(100);
+        }
+        r.frame = loaded || r.frame;
         if (!r.frame.includes('mock=' + r.mock)) failures.push(`the frame should open the trainee's case ${r.mock}: ${r.frame} (frames: ${r.frames}; shell hidden: ${r.shell}; ${r.ua})`);
         if (!r.tab.includes('mock=' + r.mock)) failures.push(`New tab should open the same case (${r.mock}), opened ${r.tab}`);
     }
