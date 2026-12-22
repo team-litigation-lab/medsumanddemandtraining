@@ -130,7 +130,13 @@ Return the JSON object only.`;
 
   /* ---------- auto-checks: deterministic, run the moment the trainee submits ---------- */
   const has = (t, re) => new RegExp(re, "i").test(t || "");
-  const money = (v) => Math.round((+String(v ?? "").replace(/[$,\s]/g, "") || 0) * 100);
+  // A typed amount as a number: with a dollar sign and commas, "1250 dollars", "43 days", "45%" all read as their number (a trainee types the
+  // unit the question asks in); anything else, a second number included ("12 to 15 days"), is not a number (NaN).
+  const num = (v) => {
+    const m = String(v ?? "").replace(/,/g, "").trim().match(/^([-+])?\s*(?:\$|usd\b)?\s*([-+])?\s*(\d+(?:\.\d*)?|\.\d+)\s*(?:%|[a-z][a-z.]*(?:\s+[a-z][a-z.]*)*)?$/i);
+    return m ? (m[1] === "-" || m[2] === "-" ? -1 : 1) * parseFloat(m[3]) : NaN;
+  };
+  const money = (v) => Math.round((num(v) || 0) * 100);
   const near = (a, b) => Math.abs(money(a) - Math.round(b * 100)) <= 1;
   const pct = (checks) => checks.length ? Math.round(100 * checks.filter((c) => c.ok).length / checks.length) : null;
   const normDate = (s) => { const m = String(s || "").match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/); if (!m) return ""; const y = m[3].length === 2 ? "20" + m[3] : m[3]; return `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${y}`; };
@@ -284,5 +290,5 @@ Return the JSON object only.`;
     return { score: weighted(dims), dims, summary: "Estimated from the auto-checks: the AI Grader wasn't available in this view. Your trainer reviews it.", strengths: [], gaps: [], next: "", offline: true };
   }
 
-  g.MD_GRADING = { DIMS, SCHEMA, KEY, prompt, notePrompt, keyAnswer, exhibitText, clean, weighted, fileroom, audit, chrono, medsum, MS_SECTIONS, items, demand, DEMAND_CHECKS, exhibits, reply, REPLY_CHECKS, replyCheck, offline, money, near, normDate, isoToUs };
+  g.MD_GRADING = { DIMS, SCHEMA, KEY, prompt, notePrompt, keyAnswer, exhibitText, clean, weighted, fileroom, audit, chrono, medsum, MS_SECTIONS, items, demand, DEMAND_CHECKS, exhibits, reply, REPLY_CHECKS, replyCheck, offline, num, money, near, normDate, isoToUs };
 })(globalThis);

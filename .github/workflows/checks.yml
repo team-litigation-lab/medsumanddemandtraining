@@ -42,6 +42,8 @@ jobs:
         run: node .github/scripts/tool-links.cjs
       - name: Practice Lab case files match their generator
         run: node .github/scripts/md-cases.mjs --check
+      - name: 🔢 Practice Lab amounts typed with their unit ("$1,250.00", "43 days", "45%") are read as their number (practice-lab/grading.js)
+        run: node .github/scripts/lab-numbers.cjs
       - name: 🔒 The Practice Lab's answers need a course sign-in (Worker)
         run: node .github/scripts/lab-lock.cjs
       - name: 🧪 Practice Lab work is each trainee's own, saved through the Worker (who may read and write which record)
