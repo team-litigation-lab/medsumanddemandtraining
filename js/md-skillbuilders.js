@@ -739,10 +739,12 @@ CONVERSATION SO FAR:
 ${transcript}
 
 Reply with the next line only — 1-3 sentences, realistic, emotionally true to the character. If the Demand Specialist is clear, specific and backs points with documents and page cites, you may soften or agree. If they are vague, state a case value, give legal advice, share settlement amounts, or give in to pressure, push harder.`;
-  try{ const reply = await callAIText(prompt, 220);
-    toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending); toolState.cr.chatHistory.push({role:"client", text: reply.trim().replace(/^["“]+|["”]+$/g,"")});
-  }catch(e){ toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending); toolState.cr.chatHistory.push({role:"client", text:"[Connection issue — try sending again.]"}); }
-  crRenderChatWindow();
+  const cr = toolState.cr;   // the roleplay this reply belongs to, even if the trainee opens another tool meanwhile
+  let line;
+  try{ line = String(await callAIText(prompt, 220)).trim().replace(/^["“]+|["”]+$/g,""); }
+  catch(e){ line = "[Connection issue — try sending again.]"; }
+  cr.chatHistory = cr.chatHistory.filter(m=>!m.pending); cr.chatHistory.push({role:"client", text: line});
+  if(toolState.cr === cr) crRenderChatWindow();
 };
 
 /* ================================================================

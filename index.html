@@ -9823,7 +9823,7 @@ function toolIdToDayId(toolId){
 /* ============================================================
    AI COMPETENCY EVALUATION ENGINE — standardized 100-point rubric
    used across all Skill Builders AI-graded submissions.
-   Accuracy & Technical Precision (35) + Executive Presence & Judgment (30)
+   Accuracy & Technical Precision (35) + Professional Judgment (30)
    + Risk Mitigation & SOP Compliance (20) + Efficiency & Structure (15)
    ============================================================ */
 function gradeTierFor(score){
@@ -9831,7 +9831,9 @@ function gradeTierFor(score){
   if(score >= 65) return "Proficient Assistant";
   return "Not Yet — Keep Building";
 }
-function displayTier(t){ return t==="Requires Remediation" ? "Not Yet — Keep Building" : (t||""); }
+// the tiers are stored under their original names (old records keep their colours); Demand Specialists see these
+const TIER_SHOWN = {"Requires Remediation":"Not Yet — Keep Building", "Executive Lead":"Demand-Ready", "Proficient Assistant":"Meets the Standard"};
+function displayTier(t){ return TIER_SHOWN[t] || (t||""); }
 function mindsetNote(score){
   if(score >= 85) return "";
   return `<div class="mindset-note"><b>${score>=65 ? "Not this way — yet." : "Not yet — not no."}</b> ${score>=65 ? "You're close. The notes below show the better way to handle the parts that fell short." : "This isn't a fail stamp. It shows exactly what to build next — work through the notes below and try again."}</div>`;
@@ -9868,7 +9870,7 @@ ${submissionText}
 
 Score this submission on a 100-point rubric across these four weighted categories:
 - Accuracy & Technical Precision (0-35 points): factual correctness, adherence to the specific details of the exercise, no contradictions of the reference material.
-- Executive Presence & Judgment (0-30 points): professional judgment, client advocacy, tone and discretion — would a handling attorney trust this work on a real file.
+- Professional Judgment (0-30 points): professional judgment, client advocacy, tone and discretion — would a handling attorney trust this work on a real file.
 - Risk Mitigation & SOP Compliance (0-20 points): does it show awareness of confidentiality, escalation, and procedural discipline where relevant.
 - Efficiency & Structure (0-15 points): is it clear, well-organized, and free of unnecessary padding.
 
@@ -10066,7 +10068,7 @@ function renderEvaluationReport(report, dayId){
           <div class="eval-tier" style="color:${tierColor};">${esc(displayTier(report.gradeTier))}</div>
           <div class="eval-subscore-row">
             <span>Accuracy ${report.accuracyScore}/35</span>
-            <span>Executive Presence ${report.presenceScore}/30</span>
+            <span>Professional Judgment ${report.presenceScore}/30</span>
             <span>Risk &amp; SOP ${report.riskScore}/20</span>
             <span>Efficiency ${report.efficiencyScore}/15</span>
           </div>
@@ -10108,7 +10110,7 @@ async function downloadEvaluationReportPdf(){
     `Overall Score: ${report.totalScore}/100 — ${displayTier(report.gradeTier)}`,
     "---",
     `Accuracy & Technical Precision: ${report.accuracyScore}/35`,
-    `Executive Presence & Judgment: ${report.presenceScore}/30`,
+    `Professional Judgment: ${report.presenceScore}/30`,
     `Risk Mitigation & SOP Compliance: ${report.riskScore}/20`,
     `Efficiency & Structure: ${report.efficiencyScore}/15`,
     "---"
@@ -13542,7 +13544,7 @@ function renderAuditStrip(rec){
   </div>`;
 }
 function renderAdminRow(rec, day, practice){
-  const expanded = state.adminExpandedId===rec.id;
+  const expanded = rec.id!=null && state.adminExpandedId===rec.id;
   return `
     <div class="audit-row ${expanded?"expanded":""}">
       <div class="admin-row-grid" style="display:grid;grid-template-columns:minmax(0,1fr) 110px 110px 110px 140px auto;gap:12px;align-items:center;padding:14px 18px;">
@@ -13723,7 +13725,7 @@ const mdstNum = v => typeof v === "number" && isFinite(v);
 const mdstTint = v => !mdstNum(v) ? "none" : v >= 85 ? "hi" : v >= MDST_PASS ? "ok" : "lo";
 const mdstPlural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const mdstPass = v => v >= MDST_PASS ? `${MDST_PASS}% passes: this passes.` : `Below the ${MDST_PASS}% pass mark.`;
-const mdstTier = (e, v) => (e && e.tier && displayTier(e.tier)) || gradeTierFor(v);
+const mdstTier = (e, v) => (e && e.tier && displayTier(e.tier)) || displayTier(gradeTierFor(v));
 function mdstSubsLine(e){
   const xs = Object.entries((e && e.subs) || {}).filter(([k, v]) => MDST_SUBS[k] && mdstNum(v)).map(([k, v]) => `${MDST_SUBS[k]} ${v}%`);
   return xs.length ? `By area: ${xs.join(" · ")}.` : "";
@@ -15979,8 +15981,9 @@ function crSelectScenario(id){
 window.crSelectScenario = crSelectScenario;
 
 function crRenderChatWindow(){
-  document.getElementById("crChatWindow").innerHTML = renderCrChat();
   const win = document.getElementById("crChatWindow");
+  if(!win || !toolState.cr) return;   // the trainee moved on while a reply was coming
+  win.innerHTML = renderCrChat();
   win.scrollTop = win.scrollHeight;
 }
 function renderCrChat(){
@@ -16022,15 +16025,13 @@ CONVERSATION SO FAR:
 ${transcript}
 
 Respond with the next line only — 1-3 sentences, stressed but not cartoonish, true to the personality established for whoever is speaking (Elias is blunt/direct; David Reyes is measured but exacting; a vendor or school contact is procedural but not unkind). If the EA has handled things well, you may show de-escalation. If they're vague or stall, apply more pressure.`;
-  try{
-    const reply = await callAIText(prompt, 220, undefined, "chat");
-    toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending);
-    toolState.cr.chatHistory.push({role:"client", text: reply});
-  }catch(e){
-    toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending);
-    toolState.cr.chatHistory.push({role:"client", text:"[Connection issue — try sending again.]"});
-  }
-  crRenderChatWindow();
+  const cr = toolState.cr;   // the roleplay this reply belongs to, even if the trainee opens another tool meanwhile
+  let line;
+  try{ line = await callAIText(prompt, 220, undefined, "chat"); }
+  catch(e){ line = "[Connection issue — try sending again.]"; }
+  cr.chatHistory = cr.chatHistory.filter(m=>!m.pending);
+  cr.chatHistory.push({role:"client", text: line});
+  if(toolState.cr === cr) crRenderChatWindow();
 }
 window.crSendChat = crSendChat;
 
@@ -16041,6 +16042,7 @@ async function crEndDebrief(){
   el.innerHTML = `<div class="ai-loading">Preparing your debrief…</div>`;
   const s = crCurrentScenario();
   const transcript = toolState.cr.chatHistory.filter(m=>!m.pending).map(m=>(m.role==="client"?"CLIENT: ":"DEMAND SPECIALIST: ")+m.text).join("\n");
+  const setKey = toolState.cr.setKey;   // kept: the trainee may open another tool while the debrief is written
   try{
     const report = await runRubricEvaluation(
       "Crisis Roleplay Debrief",
@@ -16048,8 +16050,8 @@ async function crEndDebrief(){
       transcript,
       `Assess composure, escalation judgment, avoiding over-promising, and warmth vs. procedure balance across the trainee's side of the transcript. Did they stay a calm, reliable operational anchor under pressure?`
     );
-    el.innerHTML = `<b style="font-size:13px;color:var(--navy);display:block;margin-bottom:8px;">Evaluation Report — Your Debrief</b>` + renderEvaluationReport(report, toolIdToDayId(toolState.cr.setKey));
-    await bumpPracticeProgress(toolState.cr.setKey, report.totalScore);
+    el.innerHTML = `<b style="font-size:13px;color:var(--navy);display:block;margin-bottom:8px;">Evaluation Report — Your Debrief</b>` + renderEvaluationReport(report, toolIdToDayId(setKey));
+    await bumpPracticeProgress(setKey, report.totalScore);
   }catch(e){
     el.innerHTML = renderAiErrorBlock(e, "Couldn't generate a debrief");
   }
@@ -17278,7 +17280,7 @@ function renderMatchBoard(prefix, cardTexts, zoneLabels){
       </div>
     </div>`;
 }
-function cssId(s){ return s.replace(/[^a-z0-9]/gi,"").toLowerCase(); }
+function cssId(s){ return String(s??"").replace(/[^a-z0-9]/gi,"").toLowerCase(); }
 function renderMatchCard(prefix,i,text){
   return `<div class="match-card" id="${prefix}Card-${i}" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${i}')">${esc(text)}</div>`;
 }
@@ -17593,7 +17595,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="js/md-updates.js?v=11"></script>
 <script src="js/md-documents.js?v=2"></script>
 <script src="/practice-lab/data/case-list.js?v=1"></script>
-<script src="js/md-skillbuilders.js?v=10"></script>
+<script src="js/md-skillbuilders.js?v=11"></script>
 <script src="/js/lsh-tool-links.js?v=1"></script>   <!-- training tools (LSH CaseWorks, the Portal simulators) open signed in, as in Case Management Training -->
 <script src="js/md-practice.js?v=2"></script>
 <!-- 🏅 Scorecards (Admin) and 🏅 My Scorecard: the standard LSH Scorecard (the same file in every linear course), and what this course grades -->
@@ -17618,7 +17620,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/lsh-topbar.js?v=3"></script>
 <script src="/js/lsh-one-screen.js?v=1"></script>
 <script src="/js/lsh-footer.js?v=1"></script>
-<script src="/js/lsh-hero-logo.js?v=2"></script>
+<script src="/js/lsh-hero-logo.js?v=3"></script>
 <script src="/js/lsh-nexus-design.js"></script>   <!-- 🎨 LSH Nexus design standard: the shared look (navy, gold, Plus Jakarta Sans, Merriweather headers, radii), presentation only -->
 <script src="/js/md-layout.js?v=5"></script>   <!-- Medsum: full-width Dashboard, Practice and lesson slides, Back button docked in the top bar, BIG AND BOLD Practice (presentation only) -->
     <!-- 🔄 Refresh everyone's Portal and programs: this page reloads the latest version when an LSH admin presses it in the Portal -->
