@@ -46,6 +46,8 @@ jobs:
         run: node .github/scripts/lab-lock.cjs
       - name: 🧪 Practice Lab work is each trainee's own, saved through the Worker (who may read and write which record)
         run: node .github/scripts/lab-sync.cjs
+      - name: 🛡 A trainee can't write what is a trainer's (a review sent or drafted by a trainer, trainee feedback's status, an issued certificate)
+        run: node .github/scripts/trainer-records.cjs
       - name: Case documents and handouts exist, document references resolve
         run: node .github/scripts/check-data.mjs
       - name: Documents served from R2 (ranges, 304s, static assets as the fallback)

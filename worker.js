@@ -253,13 +253,19 @@ async function traineeWrite(env, tok, key, value) {
   if (key === `progress:${id}`) { await kv.put(key, value); return null; }
   if (key === `feedback:${id}`) {
     // Trainees (auto-review) may add days and mark reviews read — never rewrite a trainer's review.
+    // A trainee's own write is only ever an auto draft: a day they write can't claim to be sent, or
+    // written by a trainer (status "sent" without auto showed on their page and in 🏅 Scorecards as a
+    // trainer's review), and a trainer's draft (the AI draft a trainer generates has no auto flag) is theirs.
     const out = existing && existing.days ? JSON.parse(JSON.stringify(existing)) : { days: {} };
     const inDays = (incoming && incoming.days) || {};
     for (const [d, v] of Object.entries(inDays)) {
       const cur = out.days[d];
-      const trainerOwned = cur && (cur.editedByTrainer || (cur.status === "sent" && !cur.auto));
-      if (trainerOwned) { if (v && v.readAt && !cur.readAt) cur.readAt = v.readAt; continue; }
-      if (v && typeof v === "object") { delete v.editedByTrainer; out.days[d] = v; }
+      const trainerOwned = cur && (cur.editedByTrainer || !cur.auto);
+      if (trainerOwned) { if (v && v.readAt && !cur.readAt && cur.status === "sent") cur.readAt = String(v.readAt).slice(0, 40); continue; }
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        ["editedByTrainer", "sentAt", "sentBy", "readAt"].forEach((f) => delete v[f]);
+        out.days[d] = Object.assign(v, { auto: true, status: "draft" });
+      }
     }
     await kv.put(key, JSON.stringify(out)); return null;
   }
@@ -304,8 +310,18 @@ async function traineeWrite(env, tok, key, value) {
     if (String(value).length > 1000000) return "Too large";
     await kv.put(key, value); return null;
   }
-  if (/^tfeedback:[a-z0-9]+$/.test(key) || /^cert:LSH-MD-\d{4}-[A-Z0-9]{6}$/.test(key)) {
-    if (existing && /^tfeedback:/.test(key)) return "Already submitted";
+  if (/^tfeedback:[a-z0-9]+$/.test(key)) {
+    // A trainee's feedback to the training team: sent once, and always as "new" (the status is the
+    // trainer's to set in Admin → Trainee Feedback).
+    if (existing) return "Already submitted";
+    if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return "Invalid record";
+    incoming.status = "new";
+    await kv.put(key, JSON.stringify(incoming)); return null;
+  }
+  if (/^cert:LSH-MD-\d{4}-[A-Z0-9]{6}$/.test(key)) {
+    // A certificate's record is written when it is first issued; after that only a trainer may change it
+    // (a trainee downloading it again keeps the first record).
+    if (existing) return "Already issued";
     await kv.put(key, value); return null;
   }
   return "Not allowed";
