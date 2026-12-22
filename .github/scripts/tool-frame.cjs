@@ -23,11 +23,11 @@ const BASE = process.argv[2] || 'http://localhost:8787/';
         const frame = all.find(f => f.style.display !== 'none'), tab = document.querySelector('#md-toolframe .md-tf-newtab');
         if (!frame || !tab) return { err: 'LSH CaseWorks did not open in the frame' };
         tab.click();
-        return { mock: c && c.caseworx, frame: frame.src, tab: opened[opened.length - 1] || '', frames: all.map(f => (f.style.display || '-') + ' ' + (f.title || '') + ' ' + f.src).join(' | ') };
+        return { mock: c && c.caseworx, frame: frame.src, tab: opened[opened.length - 1] || '', frames: all.map(f => f.outerHTML.slice(0, 400)).join(' | '), shell: (document.getElementById('md-toolframe') || {}).hidden, ua: navigator.userAgent };
     });
     if (r.err) failures.push(r.err);
     else {
-        if (!r.frame.includes('mock=' + r.mock)) failures.push(`the frame should open the trainee's case ${r.mock}: ${r.frame} (frames: ${r.frames})`);
+        if (!r.frame.includes('mock=' + r.mock)) failures.push(`the frame should open the trainee's case ${r.mock}: ${r.frame} (frames: ${r.frames}; shell hidden: ${r.shell}; ${r.ua})`);
         if (!r.tab.includes('mock=' + r.mock)) failures.push(`New tab should open the same case (${r.mock}), opened ${r.tab}`);
     }
     await browser.close();
