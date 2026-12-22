@@ -2490,7 +2490,7 @@ body::before{opacity:.40;}
   :where(input,select,textarea){max-width:100%;}
 }
 </style>
-<script src="/js/portal-gate.js?v=2026.11.27-session"></script>
+<script src="/js/portal-gate.js?v=2026.12.22-landing"></script>
 <script src="/js/lsh-session.js?v=1"></script>   <!-- 🔓 signed in until 8 hours with no activity (before the page reads its tokens) -->
 </head>
 <body>
@@ -5310,7 +5310,7 @@ const ELIAS_VOICE_NOTE_AUDIO_SRC = ELIAS_VOICE_NOTE_AUDIO_DATAURI;
 const CLIENT_AVATAR_SRC = "";
 
 const state = {
-  view:"clientprofile",
+  view:"dashboard",
   dayId:null,
   toolId:null,
   quizAnswers:{},
@@ -8230,9 +8230,9 @@ async function submitLoginInner(){
   await syncToLedger(true);
   const status = await getApprovalStatus(state.traineeId);
   if(status==="approved"){
-    state.view = "clientprofile";
+    state.view = "dashboard";
     startApprovalPolling(state.traineeId);
-    if(state.lastView && RESUMABLE_VIEWS.includes(state.lastView.view) && state.lastView.view!=="clientprofile"){ const lv = state.lastView; resumeWhereLeftOff(lv); toast("Welcome back — picking up where you left off."); return; }
+    if(state.lastView && RESUMABLE_VIEWS.includes(state.lastView.view) && state.lastView.view!=="dashboard"){ const lv = state.lastView; resumeWhereLeftOff(lv); toast("Welcome back — picking up where you left off."); return; }
   }else if(status==="rejected"){
     state.view = "registrationDenied";
   }else{
@@ -8274,7 +8274,7 @@ async function recheckApproval(){
   btn.disabled = true; btn.textContent = "Checking…";
   const status = await getApprovalStatus(state.traineeId);
   if(status==="approved"){
-    state.view = "clientprofile";
+    state.view = "dashboard";
     startApprovalPolling(state.traineeId);
     render();
   }else if(status==="rejected"){
@@ -8433,7 +8433,7 @@ async function liveTick(){
       const status = await getApprovalStatus(state.traineeId);
       if(status==="approved"){
         startApprovalPolling(state.traineeId);
-        state.view = "clientprofile"; render();
+        state.view = "dashboard"; render();
         toast("🎉 You're approved — welcome to the program!");
         state.feedbackLoadedAt = 0;
       }else if(status==="rejected" && state.view!=="registrationDenied"){ state.view = "registrationDenied"; render(); }
@@ -8590,7 +8590,7 @@ window.applyUpdate = applyUpdate;
       // A page address in the URL (a duplicated tab, or ⧉ "open in new tab") wins over the bookmark.
       restoreBootRouteHash();
       if(parseRouteHash()){ state.resumePending = true; setTimeout(()=>{ state.resumePending = false; if(!openRouteFromHash()) resumeWhereLeftOff(state.lastView); state.routeReady = true; syncRouteHash(); fillNavBack(); }, 0); }
-      else if(state.lastView && RESUMABLE_VIEWS.includes(state.lastView.view) && state.lastView.view!=="clientprofile"){ const lv = state.lastView; state.resumePending = true; setTimeout(()=>{ resumeWhereLeftOff(lv); state.routeReady = true; syncRouteHash(); fillNavBack(); }, 0); }
+      else if(state.lastView && RESUMABLE_VIEWS.includes(state.lastView.view) && state.lastView.view!=="dashboard"){ const lv = state.lastView; state.resumePending = true; setTimeout(()=>{ resumeWhereLeftOff(lv); state.routeReady = true; syncRouteHash(); fillNavBack(); }, 0); }
       try{
         const rec = await sharedGet("trainee:"+state.traineeId);
         if(rec) state.assignedRoleplay = rec.assignedRoleplay || null;
