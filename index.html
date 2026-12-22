@@ -6214,7 +6214,7 @@ function renderFacilitatorGuide(){
       <ul>
         <li><b>Secure mode:</b> once <code>MASTER_ADMIN_PASSWORD</code> is set on the Worker, the admin password is checked on the server, every request needs a signed session, trainees can only read and change their own records (never approval or attempt resets), and the AI can only be used by signed-in users. Admin shows a red warning while this is off.</li>
         <li><b>Which version is live?</b> The footer shows the build number. If a fix "doesn't work", check the build first — a renamed download (e.g. <i>index (1).html</i>) is the usual cause.</li>
-        <li><b>AI features failing?</b> Every AI button shows the real reason. "Key isn't set / invalid" means <code>GEMINI_API_KEY</code> needs setting on the Worker (Cloudflare → Workers &amp; Pages → ea-pa-training → Settings → Variables and Secrets).</li>
+        <li><b>AI features failing?</b> Every AI button shows the real reason. "Key isn't set / invalid" means <code>GEMINI_API_KEY</code> needs setting on the Worker (Cloudflare → Workers &amp; Pages → medsumanddemandtraining → Settings → Variables and Secrets).</li>
         <li><b>Revoke</b> deletes a trainee's record and saved progress; invalid names/batches are cleaned automatically.</li>
       </ul>
     </div>
@@ -9471,7 +9471,7 @@ function renderQuizNextStep(d, passed){
     title = isLast ? "Program complete — you passed the final Knowledge Check." : `Passed — Day ${d.id} is marked complete ✓`;
     if(!isLast) lines.push(cleared ? `<b>Next step:</b> you're cleared to proceed to <b>Day ${nextId}</b>.`
                                    : `<b>Next step:</b> complete the <b>Day ${d.id} Skill Builders</b>${labTool?` (“${esc(labTool.title)}”)`:""} — that unlocks Day ${nextId}. Any score counts.`);
-    else lines.push(certData().eligible ? `<b>Next step:</b> view and download your Certificate of Completion below. 🎓` : `<b>Next step:</b> pass the remaining Knowledge Checks (${certData().passed}/10 so far) to unlock your certificate.`);
+    else lines.push(certData().eligible ? `<b>Next step:</b> view and download your Certificate of Completion below. 🎓` : `<b>Next step:</b> pass the remaining Knowledge Checks (${certData().passed}/${DAYS.length} so far) to unlock your certificate.`);
   }else{
     tone = cleared ? "warn" : "stop";
     title = `Not yet passing — 70% is required to mark Day ${d.id} complete.`;
@@ -9508,7 +9508,7 @@ function renderQuizResult(d){
         ${d.id<DAYS.length ? (dayUnlocked(d.id+1)
             ? `<button class="btn btn-primary" onclick="goToNextDay(${d.id})">Continue to Day ${d.id+1} &rarr;</button>`
             : `<button class="btn btn-primary" onclick="goToNextDay(${d.id})">Do the Day ${d.id} Skill Builders to unlock Day ${d.id+1} &rarr;</button>`) : ""}
-        ${certData().eligible ? `<button class="btn btn-primary" onclick="openCertificate()">🎓 View Certificate of Completion</button>` : (d.id===DAYS.length && lastPassed ? `<button class="btn btn-ghost" onclick="openCertificate()">🎓 Certificate (${certData().passed}/10 passed)</button>` : "")}
+        ${certData().eligible ? `<button class="btn btn-primary" onclick="openCertificate()">🎓 View Certificate of Completion</button>` : (d.id===DAYS.length && lastPassed ? `<button class="btn btn-ghost" onclick="openCertificate()">🎓 Certificate (${certData().passed}/${DAYS.length} passed)</button>` : "")}
       </div>
       ${history.length ? `
       <div class="quiz-history">
@@ -9758,11 +9758,11 @@ function assessSubmissionQuality(text){
 /* Plain-English reason for an AI failure (shown instead of a generic "check your connection"). */
 function friendlyAiError(e){
   const m = String((e && e.message) || e || "");
-  if(/x-api-key|authentication_error|invalid api key|API key not valid/i.test(m)) return /gemini/i.test(m) ? "The Gemini API key on the server is invalid — replace GEMINI_API_KEY in Cloudflare (Workers & Pages → ea-pa-training → Settings → Variables and Secrets)." : "The AI key on the server is invalid — replace it in Cloudflare (Settings → Variables and Secrets).";
+  if(/x-api-key|authentication_error|invalid api key|API key not valid/i.test(m)) return /gemini/i.test(m) ? "The Gemini API key on the server is invalid — replace GEMINI_API_KEY in Cloudflare (Workers & Pages → medsumanddemandtraining → Settings → Variables and Secrets)." : "The AI key on the server is invalid — replace it in Cloudflare (Settings → Variables and Secrets).";
   if(/quota|RESOURCE_EXHAUSTED|free tier/i.test(m)) return "AI generation limit reached. Try again in a minute.";
   if(/401|sign-in required|unauthor/i.test(m)) return (state.isAdmin || state.view==="admin") ? "Your admin sign-in has expired or was made before secure mode was switched on. Click 🛡 Admin → Sign out, then sign in again with the admin password and retry." : "Your session needs refreshing — sign out and back in, then try again.";
   if(/403|not allowed/i.test(m)) return "The server refused this request for your account type. Sign out and back in, then try again.";
-  if(/GEMINI_API_KEY|not configured|No AI key/i.test(m)) return "No AI key is set on the server — add GEMINI_API_KEY (free, from Google AI Studio) as a Secret in Cloudflare (Workers & Pages → ea-pa-training → Settings → Variables and Secrets).";
+  if(/GEMINI_API_KEY|not configured|No AI key/i.test(m)) return "No AI key is set on the server — add GEMINI_API_KEY (free, from Google AI Studio) as a Secret in Cloudflare (Workers & Pages → medsumanddemandtraining → Settings → Variables and Secrets).";
   if(/credit|billing|balance/i.test(m)) return "The Gemini account has hit its quota or billing limit — check Google AI Studio, then retry.";
   if(/429|rate limit/i.test(m)) return "AI generation limit reached. Try again in a minute.";
   if(/overloaded|529|503/i.test(m)) return "The AI service is busy right now. Try again in a minute.";
@@ -9848,6 +9848,9 @@ async function runRubricEvaluation(exerciseLabel, exerciseContext, submissionTex
     refundLastLabAttempt();
     const err = new Error(quality.msg); err.invalidInput = true; throw err;
   }
+  // the attempt this submission just spent (useLabAttempt): given back if the AI never answers (a rate limit, no connection),
+  // so a review that didn't happen costs no attempt
+  const spent = state.lastLabAttempt && Date.now() - (state.lastLabAttempt.at||0) <= 15000 ? state.lastLabAttempt : null;
   state.lastLabAttempt = null;
   criteriaNotes = (criteriaNotes||"") + " FEEDBACK STYLE: frame every gap as 'not yet' or 'not this way — here is the better way', never as a flat 'no' or a verdict on the person; each blindspot must point to a concrete next step.";
   const prompt = `You are an automated competency evaluator grading a trainee Demand Specialist's (personal-injury medsum and demand work) submission for a legal-industry Medsum & Demand training program. Grade rigorously and realistically — a submission that is merely present or generic should score low; do not award high marks simply because something was submitted. Vary scores genuinely based on submission quality; do not default to the same score every time.
@@ -9881,7 +9884,9 @@ Return ONLY a JSON object with this exact shape, no other text:
   "blindspots": ["...", "..."],
   "growthSuggestions": ["...", "..."]
 }`;
-  const raw = await callAIJson(prompt, 900, undefined, "grading");
+  let raw;
+  try{ raw = await callAIJson(prompt, 900, undefined, "grading"); }
+  catch(e){ if(spent){ state.lastLabAttempt = Object.assign({}, spent, {at: Date.now()}); refundLastLabAttempt(); } throw e; }
   const accuracyScore = Math.max(0, Math.min(35, Math.round(raw.accuracyScore||0)));
   const presenceScore = Math.max(0, Math.min(30, Math.round(raw.presenceScore||0)));
   const riskScore = Math.max(0, Math.min(20, Math.round(raw.riskScore||0)));
