@@ -18,14 +18,16 @@ const BASE = process.argv[2] || 'http://localhost:8787/';
         window.open = (u) => { opened.push(String(u)); return null; };   // a blocked pop-up: the case opens in the frame
         const c = mdLabCase();
         mdOpenMyCase();
-        const frame = document.querySelector('#md-toolframe iframe'), tab = document.querySelector('#md-toolframe .md-tf-newtab');
+        // the frame on screen: the shell keeps one iframe per tool and hides all but the open one
+        const all = [...document.querySelectorAll('#md-toolframe iframe')];
+        const frame = all.find(f => f.style.display !== 'none'), tab = document.querySelector('#md-toolframe .md-tf-newtab');
         if (!frame || !tab) return { err: 'LSH CaseWorks did not open in the frame' };
         tab.click();
-        return { mock: c && c.caseworx, frame: frame.src, tab: opened[opened.length - 1] || '' };
+        return { mock: c && c.caseworx, frame: frame.src, tab: opened[opened.length - 1] || '', frames: all.map(f => (f.style.display || '-') + ' ' + (f.title || '') + ' ' + f.src).join(' | ') };
     });
     if (r.err) failures.push(r.err);
     else {
-        if (!r.frame.includes('mock=' + r.mock)) failures.push(`the frame should open the trainee's case ${r.mock}: ${r.frame}`);
+        if (!r.frame.includes('mock=' + r.mock)) failures.push(`the frame should open the trainee's case ${r.mock}: ${r.frame} (frames: ${r.frames})`);
         if (!r.tab.includes('mock=' + r.mock)) failures.push(`New tab should open the same case (${r.mock}), opened ${r.tab}`);
     }
     await browser.close();
