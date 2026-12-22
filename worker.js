@@ -640,6 +640,16 @@ export default {
         const deployment = (env.CF_VERSION_METADATA && env.CF_VERSION_METADATA.id) || "unknown";
         return new Response(`Portal build deployed: ${m ? m[1] : "unknown (old index.html — no build tag)"}\nDeployment: ${deployment}\nWorker: secure-mode worker.js\nSecure mode: ${adminPass(env) ? "ON" : "OFF"}\nAdmin password: ${adminPassStatus(env)}\nAI provider: ${[claudeOn(env) ? "Claude (" + claudeModel(env) + ")" : "", env.GEMINI_API_KEY ? "Google Gemini (" + (env.GEMINI_MODEL || "gemini-3.8-flash") + ")" : ""].filter(Boolean).join(", then ") || "none — add ANTHROPIC_API_KEY or GEMINI_API_KEY"}\n`, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
       }
+      // 🔒 the Practice Lab's answers (each activity's key in data/lab.js, the work-product keys in grading.js) go only to
+      // someone signed in to the course: the lab asks for them with the course token (practice-lab/index.html)
+      if (secure && /^\/practice-lab\/(?:c\/[a-z0-9-]+\/)?(?:data\/lab\.js|grading\.js)$/.test(path)) {
+        const tok = await readToken(env, request);
+        if (!tok) return new Response("Sign in to the course to open the Practice Lab.", { status: 401, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
+        if (tok.role === "t" && (await blockedIds(env))[tok.id]) return new Response("Your access to this course is closed.", { status: 403, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
+        const res = await env.ASSETS.fetch(request);
+        const h = new Headers(res.headers); h.set("Cache-Control", "private, no-store");
+        return new Response(res.body, { status: res.status, headers: h });
+      }
       if (!path.startsWith("/api/")) {
         const res = (await docFromR2(env, request, path)) || (await env.ASSETS.fetch(request));
         const type = res.headers.get("Content-Type") || "";
