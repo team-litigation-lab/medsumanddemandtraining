@@ -9,7 +9,8 @@
     "run_worker_first": [
       "/slides/*",
       "/documents/*",
-      "/workspace/files/*"
+      "/workspace/files/*",
+      "/practice-lab/*"
     ]
   },
   "version_metadata": {
