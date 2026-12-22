@@ -302,7 +302,7 @@ function flagTable(key, rows, options){
   const st = mdState()[key] = mdState()[key] || {};
   return `<table class="md-table" id="tbl_${key.replace(/\W/g,"_")}"><thead><tr><th>Item</th><th>What the documents show</th><th style="width:170px">Your call</th></tr></thead><tbody>
     ${rows.map((r,i)=>`<tr id="row_${key.replace(/\W/g,"_")}_${i}"><td><b>${E(r.item)}</b></td><td>${E(r.shows)}<span class="md-why" id="why_${key.replace(/\W/g,"_")}_${i}"></span></td>
-      <td><select onchange="mdSet('${key}',${i},this.value)"><option value="">— choose —</option>${options.map(o=>`<option ${st[i]===o?"selected":""}>${E(o)}</option>`).join("")}</select></td></tr>`).join("")}
+      <td><select id="sbsel_${key.replace(/\W/g,"_")}_${i}" onchange="mdSet('${key}',${i},this.value)" oninput="mdSet('${key}',${i},this.value)"><option value="">— choose —</option>${options.map(o=>`<option ${st[i]===o?"selected":""}>${E(o)}</option>`).join("")}</select></td></tr>`).join("")}
   </tbody></table><button class="btn btn-ghost btn-sm" onclick="mdCheckFlags('${key}')">Check my calls</button><div class="md-res" id="res_${key.replace(/\W/g,"_")}"></div>`;
 }
 window.mdSet = function(key, i, v){ const s = mdState()[key] = mdState()[key] || {}; s[i] = v; };
@@ -324,7 +324,7 @@ function sorter(key, items, zones, colLabel){
   const st = mdState()[key] = mdState()[key] || {};
   return `<table class="md-table" id="tbl_${key.replace(/\W/g,"_")}"><thead><tr><th>${E(colLabel||"Document / item")}</th><th style="width:240px">Where does it go?</th></tr></thead><tbody>
     ${items.map((it,i)=>{ const d = it.doc ? mdDoc(it.doc) : null; return `<tr id="row_${key.replace(/\W/g,"_")}_${i}"><td><b>${E(it.t)}</b>${d?` <a href="${mdDocUrl(d)}" target="_blank" rel="noopener" style="font-size:12px">open ↗</a>`:""}<span class="md-why" id="why_${key.replace(/\W/g,"_")}_${i}"></span></td>
-      <td><select onchange="mdSet('${key}',${i},this.value)"><option value="">— choose —</option>${zones.map(z=>`<option ${st[i]===z?"selected":""}>${E(z)}</option>`).join("")}</select></td></tr>`; }).join("")}
+      <td><select id="sbsel_${key.replace(/\W/g,"_")}_${i}" onchange="mdSet('${key}',${i},this.value)" oninput="mdSet('${key}',${i},this.value)"><option value="">— choose —</option>${zones.map(z=>`<option ${st[i]===z?"selected":""}>${E(z)}</option>`).join("")}</select></td></tr>`; }).join("")}
   </tbody></table><button class="btn btn-ghost btn-sm" onclick="mdCheckSort('${key}')">Check my sort</button><div class="md-res" id="res_${key.replace(/\W/g,"_")}"></div>`;
 }
 window.mdCheckSort = async function(key){
@@ -343,7 +343,7 @@ window.mdCheckSort = async function(key){
 function checklist(key, items, btnLabel){
   MD_UI[key] = {type:"check", items};
   const st = mdState()[key] = mdState()[key] || {};
-  return `<div id="chk_${key.replace(/\W/g,"_")}">${items.map((it,i)=>`<label class="md-check" id="row_${key.replace(/\W/g,"_")}_${i}"><input type="checkbox" ${st[i]?"checked":""} onchange="mdSet('${key}',${i},this.checked)"><span>${E(it.t)}<span class="md-why" id="why_${key.replace(/\W/g,"_")}_${i}"></span></span></label>`).join("")}</div>
+  return `<div id="chk_${key.replace(/\W/g,"_")}">${items.map((it,i)=>`<label class="md-check" id="row_${key.replace(/\W/g,"_")}_${i}"><input type="checkbox" id="sbchk_${key.replace(/\W/g,"_")}_${i}" ${st[i]?"checked":""} onchange="mdSet('${key}',${i},this.checked)"><span>${E(it.t)}<span class="md-why" id="why_${key.replace(/\W/g,"_")}_${i}"></span></span></label>`).join("")}</div>
     <button class="btn btn-ghost btn-sm" onclick="mdCheckList('${key}')">${E(btnLabel||"Check my selections")}</button><div class="md-res" id="res_${key.replace(/\W/g,"_")}"></div>`;
 }
 window.mdCheckList = async function(key){
@@ -386,9 +386,11 @@ window.mdCheckCalc = async function(key){
 function choice(key, opts){
   MD_UI[key] = {type:"choice", opts};
   const st = mdState()[key] = mdState()[key] || {};
-  return `<div class="md-radio">${opts.map((o,i)=>`<label><input type="radio" name="rad_${key.replace(/\W/g,"_")}" ${st.v===i?"checked":""} onchange="mdSetChoice('${key}',${i})"><span>${o}</span></label>`).join("")}</div>`;
+  return `<div class="md-radio">${opts.map((o,i)=>`<label><input type="radio" id="sbrad_${key.replace(/\W/g,"_")}_${i}" name="rad_${key.replace(/\W/g,"_")}" ${st.v===i?"checked":""} onchange="mdSetChoice('${key}',${i})"><span>${o}</span></label>`).join("")}</div>`;
 }
-window.mdSetChoice = function(key, i){ (mdState()[key] = mdState()[key]||{}).v = i; };
+window.mdSetChoice = function(key, i){ (mdState()[key] = mdState()[key]||{}).v = i;
+  // the lab auto-save hears only the button just picked: save the whole group, so the one picked before isn't restored as well
+  if(typeof captureLabField==="function") document.getElementsByName("rad_"+key.replace(/\W/g,"_")).forEach(r=>captureLabField(r)); };
 const choiceText = (key)=>{ const c = MD_UI[key], s = mdState()[key]; return c && s && s.v!=null ? c.opts[s.v].replace(/<[^>]+>/g,"") : "(no option selected)"; };
 
 /* ---------------- building block: AI-graded writing ---------------- */
