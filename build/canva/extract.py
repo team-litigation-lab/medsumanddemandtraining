@@ -47,6 +47,10 @@ SMALL = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "o
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
 
 
+# the name the course shows for a deck when it differs from the Canva file's own title
+DECK_TITLES = {1: "Day 1: Medsum & Demand Foundations"}
+
+
 def deck_urls():
     src = open(os.path.join(ROOT, "js", "md-skillbuilders.js"), encoding="utf8").read()
     block = src[src.index("const MD_DECKS = {"):src.index("};", src.index("const MD_DECKS = {"))]
@@ -141,7 +145,7 @@ def main():
         for pg in pages:
             if counts[pg["title"].lower()] > 1 and pg["sub"]: pg["title"] = f"{pg['title']} — {pg['sub']}"[:90]
             pg.pop("sub")
-        rec = {"day": n, "deck": doc["D"].strip(), "label": label, "url": url, "pages": pages}
+        rec = {"day": n, "deck": DECK_TITLES.get(n, doc["D"].strip()), "label": label, "url": url, "pages": pages}
         json.dump(rec, open(os.path.join(HERE, f"day{n}.json"), "w", encoding="utf8"), ensure_ascii=False, indent=1)
         out_js[n] = {"deck": rec["deck"], "url": url,
                      "pages": [{"img": f"slides/day{n}/{p['n']:02d}.webp", "title": p["title"], "text": p["text"]} for p in pages]}

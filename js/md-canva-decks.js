@@ -3,7 +3,7 @@
    img: the page captured by build/canva/capture.cjs · title/text: the page's own words (alt text, titles, search). */
 window.MD_CANVA = {
  "1": {
-  "deck": "Day 1: Medical Summary / Chronology Overview",
+  "deck": "Day 1: Medsum & Demand Foundations",
   "url": "https://www.canva.com/design/DAG49oTZgSA/FLzIgWiJOxxOjjhMTqi0ow/view?utm_content=DAG49oTZgSA&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=h03952907ff",
   "pages": [
    {

@@ -843,7 +843,7 @@ window.saveToolSettings = async function(){
 
 /* The Canva training deck behind each day (the course follows these decks). */
 const MD_DECKS = {
-  1:{title:"Medsum and Demand Training", url:"https://www.canva.com/design/DAG49oTZgSA/FLzIgWiJOxxOjjhMTqi0ow/view?utm_content=DAG49oTZgSA&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=h03952907ff"},
+  1:{title:"Medsum & Demand Foundations", url:"https://www.canva.com/design/DAG49oTZgSA/FLzIgWiJOxxOjjhMTqi0ow/view?utm_content=DAG49oTZgSA&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=h03952907ff"},
   2:{title:"Medical Chronology // Medical Summary", url:"https://www.canva.com/design/DAG49g8gzJw/HsuSiHTvURf9iRcoQX1YOA/view?utm_content=DAG49g8gzJw&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=hd4d7febee7"},
   3:{title:"Bills Itemization", url:"https://www.canva.com/design/DAG49iALOAk/BFPrc1teDZ8iBwclArd3yw/view?utm_content=DAG49iALOAk&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=h80dcb5b8df"},
   4:{title:"Demand Overview", url:"https://www.canva.com/design/DAG6R08r6x8/4Mwi4dv7aBlU6UWyLEd_Vw/view?utm_content=DAG6R08r6x8&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=hf93a596f5a"},
