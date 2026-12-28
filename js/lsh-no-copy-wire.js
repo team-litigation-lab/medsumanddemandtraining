@@ -8,9 +8,6 @@
      session on this device, as the lab reads it: an unexpired admin token (lsh_admin_token, "a.…") is a trainer, an
      unexpired trainee token (lsh_auth_token, "t.…") a trainee, named by lsh_trainee-name. No course session (a local
      copy, the LSH Training Portal's copy) is unrestricted.
-   • The course's own drag-and-drop exercises (the calendar, the email simulator, the intake and matching cards: an
-     element marked draggable="true") still drag for a trainee: lsh-no-copy.js turns dragging off outside form fields,
-     so this keeps it from cancelling a drag that starts on one of those. Dragging lesson text or pictures stays off.
    window.lshNoCopyWire: {roleNow(), sync()} (the checks read it). */
 (function(){
 "use strict";
@@ -52,11 +49,6 @@ if(typeof window.render === "function"){
   var _render = window.render;
   window.render = function(){ var r = _render.apply(this, arguments); try{ sync(); }catch(e){} return r; };
 }
-// the course's own draggable cards keep dragging: the no-copy listener's preventDefault is a no-op for this one event
-window.addEventListener("dragstart", function(e){
-  var t = e.target;
-  if(lshNoCopy.active && t && t.closest && t.closest('[draggable="true"]')) e.preventDefault = function(){};
-}, true);
 window.addEventListener("storage", function(){ try{ sync(); }catch(e){} });
 setInterval(function(){ try{ sync(); }catch(e){} }, 1000);
 sync();
