@@ -33,6 +33,8 @@ def page(path, title, body, kind="Case file"):
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{title} — LSH Medsum &amp; Demand Track</title>
 <link rel="stylesheet" href="{css}">
+<script src="/js/lsh-no-copy.js"></script>
+<script src="/js/lsh-no-copy-wire.js"></script>
 </head>
 <body>
 <div class="sim">TRAINING — SIMULATED DOCUMENT · LSH Medsum &amp; Demand Track · {kind}</div>

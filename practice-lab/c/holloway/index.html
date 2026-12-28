@@ -12,6 +12,9 @@
 <!-- 🗂 each trainee works their own case file: ?case=<slug> from the course, or the one opened last on this device. This copy is the Holloway
      file's; the others (c/<slug>/) are written from it by .github/scripts/md-cases.mjs. -->
 <script src="/practice-lab/data/case-list.js"></script>
+<!-- 🛡 a trainee signed in to the course can't copy, print or screenshot the lab (their name as a watermark); trainers and no course session are unrestricted -->
+<script src="/js/lsh-no-copy.js"></script>
+<script src="/js/lsh-no-copy-wire.js"></script>
 <script>
 (function () {
   var HERE = 'holloway', list = window.MD_CASES || [], q = null, want = null;
