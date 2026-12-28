@@ -7,7 +7,10 @@
  *
  * Secrets (set once with `wrangler secret put <NAME>`):
  *   ANTHROPIC_API_KEY  — Claude answers every AI feature first (worker-claude.js; ANTHROPIC_MODEL picks the model).
- *   GEMINI_API_KEY     — Google Gemini: answers when Claude isn't set up or didn't answer. One of the two is required.
+ *   GEMINI_API_KEY     — Google Gemini: answers when Claude isn't set up or didn't answer. One of the two is required
+ *                        unless AI_GATEWAY_SECRET is set.
+ *   AI_GATEWAY_SECRET  — optional; when set, every AI call Claude doesn't answer goes to the Main Portal's shared AI
+ *                        gateway instead (module "medsum"), and no Gemini key of this Worker's own is needed.
  *   GEMINI_MODEL       — optional, default "gemini-3.8-flash" (falls back to gemini-3.5-flash-lite)
 
  *   MASTER_ADMIN_PASSWORD — admin sign-in (the LSH Training Portal's master admin password: one password on every platform). Setting this switches the portal
@@ -671,7 +674,7 @@ export default {
         const html = await page.text();
         const m = html.match(/APP_BUILD = "([^"]+)"/);
         const deployment = (env.CF_VERSION_METADATA && env.CF_VERSION_METADATA.id) || "unknown";
-        return new Response(`Portal build deployed: ${m ? m[1] : "unknown (old index.html — no build tag)"}\nDeployment: ${deployment}\nWorker: secure-mode worker.js\nSecure mode: ${adminPass(env) ? "ON" : "OFF"}\nAdmin password: ${adminPassStatus(env)}\nAI provider: ${[claudeOn(env) ? "Claude (" + claudeModel(env) + ")" : "", env.GEMINI_API_KEY ? "Google Gemini (" + (env.GEMINI_MODEL || "gemini-3.8-flash") + ")" : ""].filter(Boolean).join(", then ") || "none — add ANTHROPIC_API_KEY or GEMINI_API_KEY"}\n`, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
+        return new Response(`Portal build deployed: ${m ? m[1] : "unknown (old index.html — no build tag)"}\nDeployment: ${deployment}\nWorker: secure-mode worker.js\nSecure mode: ${adminPass(env) ? "ON" : "OFF"}\nAdmin password: ${adminPassStatus(env)}\nAI provider: ${[claudeOn(env) ? "Claude (" + claudeModel(env) + ")" : "", gatewayOn(env) ? "the Main Portal's shared AI gateway (AI_GATEWAY_SECRET, module medsum)" : env.GEMINI_API_KEY ? "Google Gemini (" + (env.GEMINI_MODEL || "gemini-3.8-flash") + ")" : ""].filter(Boolean).join(", then ") || "none — add ANTHROPIC_API_KEY or GEMINI_API_KEY"}\n`, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
       }
       // 🔒 the Practice Lab's answers (each activity's key in data/lab.js, the work-product keys in grading.js) go only to
       // someone signed in to the course: the lab asks for them with the course token (practice-lab/index.html)
