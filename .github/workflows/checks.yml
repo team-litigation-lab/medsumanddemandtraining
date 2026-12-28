@@ -123,6 +123,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/lab-lock.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🛡 A trainee can't copy, print or screenshot the course, the Practice Lab or a case document (a watermark with their name); answer fields still work; a trainer is unrestricted
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/no-copy.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 🧪 Practice Lab work follows the trainee (not the computer), and the trainer sees every trainee's (its own secure-mode server on 8788)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
