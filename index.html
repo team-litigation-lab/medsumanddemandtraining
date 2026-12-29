@@ -5420,10 +5420,11 @@ async function reauthTrainee(){
   try{ const j = await traineeAuth(state.traineeName, state.traineeBatch, state.traineeId); return !!(j && j.token); }catch(e){ return false; }
 }
 async function authFetch(url, payload){
+  const sentAs = state.adminToken;   // a request sent before the admin signed in can be refused after: that is not their session expiring
   const doFetch = ()=>fetch(url, {method:"POST", headers:authHeaders(), body: JSON.stringify(payload)});
   let res = await doFetch();
   if(res.status===401 && !state.isAdmin && await reauthTrainee()) res = await doFetch();
-  if(res.status===401 && state.isAdmin){ setAdminToken(""); state.isAdmin = false; toast("Your admin session expired — click 🛡 Admin and sign in again."); }
+  if(res.status===401 && sentAs===state.adminToken && state.isAdmin){ setAdminToken(""); state.isAdmin = false; toast("Your admin session expired — click 🛡 Admin and sign in again."); }
   return res;
 }
 async function storeGet(key){
@@ -17583,7 +17584,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="js/slide-scripts/canva-day4.js?v=1"></script>
 <script src="js/slide-scripts/canva-day5.js?v=1"></script>
 <script src="js/md-canva-decks.js?v=2"></script>
-<script src="js/md-updates.js?v=11"></script>
+<script src="js/md-updates.js?v=12"></script>
 <script src="js/md-documents.js?v=2"></script>
 <script src="/practice-lab/data/case-list.js?v=1"></script>
 <script src="js/md-skillbuilders.js?v=13"></script>

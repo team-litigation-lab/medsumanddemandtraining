@@ -82,6 +82,7 @@ jobs:
           sleep 2
           node .github/scripts/smoke.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
           node .github/scripts/staff-walk.cjs   # (the self-paced staff edition; it starts its own test server)
+          node .github/scripts/admin-arrival.cjs   # (an admin from the Portal stays signed in; its own test server too)
       - name: 🔐 Arriving from the Portal lands on the dashboard (a new trainee, and a returning one with "Resume where you left off")
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
