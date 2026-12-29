@@ -36,6 +36,8 @@ jobs:
         run: node .github/scripts/batch-id.cjs
       - name: Single sign-on (the Portal is the only way a trainee gets in; a missing PORTAL_SSO_SECRET says so)
         run: node .github/scripts/sso.cjs
+      - name: The staff edition keeps its own records, sessions and access (worker.js, editionEnv)
+        run: node .github/scripts/staff-records.mjs
       - name: The certificate's name takes the middle name and suffix from the full registered name, matching names as whole words (index.html formatCertName)
         run: node .github/scripts/cert-name.cjs
       - name: Training tools open signed in (every tool link carries a short-lived Portal ticket, as in Case Management Training)
@@ -79,6 +81,7 @@ jobs:
           node .github/scripts/server.mjs 8787 > "$RUNNER_TEMP/server.log" 2>&1 &
           sleep 2
           node .github/scripts/smoke.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+          node .github/scripts/staff-walk.cjs   # (the self-paced staff edition; it starts its own test server)
       - name: 🔐 Arriving from the Portal lands on the dashboard (a new trainee, and a returning one with "Resume where you left off")
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
