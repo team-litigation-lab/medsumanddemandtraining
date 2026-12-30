@@ -348,6 +348,7 @@ function checklist(key, items, btnLabel){
 }
 window.mdCheckList = async function(key){
   const cfg = MD_UI[key], s = mdState()[key]||{}, k = key.replace(/\W/g,"_");
+  if(!cfg.items.some((_,i)=>s[i])){ toast("Tick the ones you would choose first."); return; }
   let ok = 0;
   cfg.items.forEach((it,i)=>{ const picked = !!s[i], good = picked===!!it.ok; if(good) ok++;
     const row = document.getElementById(`row_${k}_${i}`); if(row){ row.classList.toggle("ok", good); row.classList.toggle("bad", !good); }
@@ -367,6 +368,7 @@ function calc(key, fields, afterCheck){
 }
 window.mdCheckCalc = async function(key){
   const cfg = MD_UI[key], s = mdState()[key]||{}, k = key.replace(/\W/g,"_");
+  if(!cfg.fields.some((_,i)=>{ const el = document.getElementById(`calc_${k}_${i}`); return String((el ? el.value : s[i]) || "").trim(); })){ toast("Enter your numbers first."); return; }
   let ok = 0; const notes = [];
   cfg.fields.forEach((f,i)=>{
     const el = document.getElementById(`calc_${k}_${i}`); const raw = el ? el.value : s[i];
