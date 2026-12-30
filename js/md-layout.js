@@ -5,6 +5,7 @@
    - "← Back to …" floats in the empty middle of the sticky top bar (just right of the brand), so it takes no
      room in the page and never covers page content. If the bar is too tight it shrinks to a round ← button.
    - Practice: bigger, bolder type and darker text for contrast.
+   - Lesson slides: the slide card uses the stage's full width, and small slide text is raised a step and made bolder.
    ============================================================ */
 (function(){
 "use strict";
@@ -16,6 +17,23 @@ html body main.main-dash,html body main:has(.px-cats){max-width:none !important;
 html body main:has(.lesson-stage){max-width:none !important;padding-left:max(24px,2.2vw) !important;padding-right:max(24px,2.2vw) !important}
 @media(min-width:1001px){html body main .lesson-stage #lessonSlideWrap > *{max-width:min(100%,1500px) !important}}
 html body main .lesson-stage .task-panel > ul{list-style-position:inside;padding-left:0}
+/* the slide card takes the stage's full width: the presenter figure stays in full screen and in the presenter (audience) view */
+@media(min-width:1001px){
+  html body:not(:has(#audienceRoot)) main .lesson-stage:not(:fullscreen) .stage-body{grid-template-columns:minmax(0,1fr) !important}
+  html body:not(:has(#audienceRoot)) main .lesson-stage:not(:fullscreen) .stage-presenter{display:none !important}
+  html body main .lesson-stage:not(:fullscreen) #lessonSlideWrap > *{max-width:100% !important}
+}
+/* BIG AND BOLD lesson text: the task tabs and the sample box (the rest is raised by bigType() below) */
+html body main .lesson-stage #taskTabs .tab-btn{font-size:clamp(15px,1vw,17px) !important;font-weight:800 !important;padding:10px 18px !important}
+@media(min-width:1300px){html body main .lesson-stage .task-panel > ul{columns:2;column-gap:48px;text-align:left;list-style-position:outside;padding-left:24px;margin:6px 0 14px}
+  html body main .lesson-stage .task-panel > ul > li{break-inside:avoid;margin:0 0 10px}}
+html body main .lesson-stage:not(:fullscreen) #lessonSlideWrap{padding-top:22px !important;padding-bottom:20px !important}
+html body main .lesson-stage #lessonSlideWrap > .section-title{margin:0 0 10px !important}
+html body main .lesson-stage #lessonSlideWrap > .card{padding:14px 20px !important}
+html body main .lesson-stage #taskTabs{margin-bottom:12px !important}
+html body main .lesson-stage .example-block{padding:10px 14px !important;margin-top:4px !important}
+html body main .lesson-stage .example-block .ex-label{font-size:14px !important;font-weight:800 !important;letter-spacing:.08em}
+html body main .lesson-stage .example-block .ex-line{font-size:clamp(17px,1.05vw,19px) !important;font-weight:800 !important;line-height:1.5 !important;color:#1A2238 !important}
 @media(max-width:700px){html body main:has(.lesson-stage){padding-left:12px !important;padding-right:12px !important}}
 
 /* floating Back button (every page): out of the page flow, docked in the top bar's free space (placed by dock() below) */
@@ -112,6 +130,34 @@ function dock(){
   if(btn.offsetWidth > room) slot.classList.add("mdb-compact");
   slot.classList.toggle("mdb-hide", bar.classList.contains("nav-open") || 38 > room);
 }
+/* BIG AND BOLD lesson slides: text the slides set at 9–16px is raised a step (12→16, 13→17, 14→18, 16→20) and made bold, in dark ink, so every slide reads from across a room; headings and the Canva deck images are left as they are. Display only. */
+const BIG = {9:15, 10:15, 11:15, 12:16, 13:17, 14:18, 15:19, 16:20};
+const raised = new Map();   // element → its own size before (only the current slide's elements stay in it)
+function setSize(el, px, orig){
+  el.style.setProperty("font-size", Math.max(orig, px) + "px", "important");
+}
+function bigType(){
+  bigQueued = false;
+  const w = document.getElementById("lessonSlideWrap"); if(!w) return;
+  for(const el of [...raised.keys()]) if(!w.contains(el)) raised.delete(el);
+  for(const el of w.querySelectorAll("*:not([data-mdbt])")){
+    el.setAttribute("data-mdbt", "");
+    if(el.closest("svg, .ex-label") || /^(IMG|BR|HR|INPUT|TEXTAREA|SELECT|OPTION|CANVAS|VIDEO|IFRAME)$/.test(el.tagName)) continue;
+    if(![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;   // only elements with text of their own
+    const cs = getComputedStyle(el), fs = Math.round(parseFloat(cs.fontSize));
+    if(!(fs <= 16) || !BIG[fs]) continue;
+    raised.set(el, fs);
+    if((parseInt(cs.fontWeight, 10) || 400) < 700) el.style.setProperty("font-weight", "700", "important");
+    { const m = getComputedStyle(el).color.match(/\d+/g) || [], [r, g, b] = m.map(Number);   // mid-grey text (soft ink) → dark ink; white and coloured text stay
+      if(m.length >= 3 && Math.max(r, g, b) - Math.min(r, g, b) < 28 && r > 70 && r < 190) el.style.setProperty("color", "#1A2238", "important"); }
+    if(el.tagName === "P" || el.tagName === "LI") el.style.setProperty("line-height", "1.5", "important");
+  }
+  fitType(w);
+}
+// every raised size is kept: a long slide scrolls inside its card rather than shrinking its text
+function fitType(){ for(const [el, fs] of raised) setSize(el, BIG[fs], fs); }
+let bigQueued = false;
+new MutationObserver(() => { if(!bigQueued){ bigQueued = true; requestAnimationFrame(bigType); } }).observe(document.documentElement, {childList:true, subtree:true});
 function queue(){ if(!queued){ queued = true; requestAnimationFrame(dock); } }
 const ro = typeof ResizeObserver === "function" ? new ResizeObserver(queue) : null; let seen = null;
 addEventListener("load", queue, true);   // the logo image can widen the brand after the page renders
