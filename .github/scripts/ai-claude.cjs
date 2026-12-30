@@ -47,6 +47,10 @@ const failures = []; const fail = (m) => failures.push(m);
   claudeMode = 'down'; geminiCalls = 0;
   r = await ask(makeEnv({ ANTHROPIC_API_KEY: 'sk-test', GEMINI_API_KEY: 'g' }));
   if (r.status !== 200 || r.body.provider !== 'gemini' || !geminiCalls) fail(`when Claude fails, Gemini should answer: ${JSON.stringify(r)}`);
+  // 2b. the key under the name it has on the Worker in Cloudflare, GEMINI_API_KEY11, is the same fallback
+  geminiCalls = 0;
+  r = await ask(makeEnv({ ANTHROPIC_API_KEY: 'sk-test', GEMINI_API_KEY11: 'g11' }));
+  if (r.status !== 200 || r.body.provider !== 'gemini' || !geminiCalls) fail(`GEMINI_API_KEY11 should be the Gemini fallback too: ${JSON.stringify(r)}`);
   // 3. Claude down and nothing else: an error that says why
   r = await ask(makeEnv({ ANTHROPIC_API_KEY: 'sk-test' }));
   if (r.status === 200 || !/Claude didn't answer/.test(JSON.stringify(r.body))) fail(`with only Claude, a failure should say so: ${JSON.stringify(r)}`);
@@ -61,5 +65,5 @@ const failures = []; const fail = (m) => failures.push(m);
   if (r.status !== 500 || !/ANTHROPIC_API_KEY/.test(JSON.stringify(r.body))) fail(`with no AI key, the error should name ANTHROPIC_API_KEY: ${JSON.stringify(r)}`);
 
   if (failures.length) { console.log(`✗ Claude first (${failures.length}):\n  ` + failures.join('\n  ')); process.exit(1); }
-  console.log('Claude answers first: with ANTHROPIC_API_KEY every AI request goes to Claude (claude-opus-5-5, effort medium for gradings and low for roleplay lines, server-side fallbacks on); a failure falls back to Gemini; ANTHROPIC_API_KEY alone opens the AI features; without it, Gemini as before.');
+  console.log('Claude answers first: with ANTHROPIC_API_KEY every AI request goes to Claude (claude-opus-5-5, effort medium for gradings and low for roleplay lines, server-side fallbacks on); a failure falls back to Gemini (GEMINI_API_KEY or GEMINI_API_KEY11); ANTHROPIC_API_KEY alone opens the AI features; without it, Gemini as before.');
 })().catch(e => { console.log('✗ ' + (e && e.stack || e)); process.exit(1); });
